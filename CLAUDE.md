@@ -107,9 +107,15 @@ upstream constraints — check before bumping either.
 | `data/raw/`, `data/cache/` | Fetched corpus payload. Gitignored, never committed |
 | `scripts/` | Local `tsx` scripts: `ingest/`, `eval/`. Never run in production |
 | `supabase/` | `migrations/*.sql` (schema is code), `seed.sql` |
-| `docs/` | Design system, legal pack, addendum, `mockup.html`, `adr/` |
+| `docs/` | Design system, legal pack, addendum, `mockup.html`, `case-study.html`, `adr/` |
 | `eval/` | `reports/*.md`, committed including failing runs |
 | `tests/` | Vitest. Timeline engine covered exhaustively |
+
+`docs/case-study.html` is the project's outward-facing write-up and states measured figures — test
+counts, the six eval gates, the ADR count, the open-items list. When any of those change, update it
+in the same session and republish the shareable copy linked in its header comment, or the external
+version becomes the stale one. The two files differ ONLY in their font block: the repo copy
+self-hosts, because "never fetch a font from a Google domain" applies here too.
 
 ## Never do
 

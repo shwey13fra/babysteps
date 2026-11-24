@@ -458,3 +458,45 @@ control proving the matcher catches the sentence it was written for.
 
 **Noted, not fixed:** the advisory line is mildly redundant — "This is common practice rather than a
 rule in law." followed by the rule's own "Practice, not statute." Pre-existing, cosmetic.
+
+## 15. Shipped, and confirmed live — close of 2026-11-18
+
+Three conventional commits, pushed `57c4556..bc0b363` on `main`:
+
+| Commit | Scope |
+| --- | --- |
+| `41fde1c` | `fix:` a soft deadline no longer claims a payment nobody receives — §14 |
+| `bedea64` | `feat:` a rule may say how to start, not only when it is due (ADR-088) — §14 |
+| `bc0b363` | `feat:` the landing sequence, a dark scheme, and one action colour — §4–§13 |
+
+Diff and every untracked file scanned for credential-shaped strings and personal details before
+committing: clean. The repo is public, so this is a gate, not a courtesy.
+
+**Granularity, stated rather than hidden.** `app/globals.css` and `docs/adr/README.md` each carry
+changes belonging to several of the passes above. Splitting a file by hunk needs `git add -p`,
+which this environment does not offer, so the CSS-dependent work — landing, dark scheme, accent,
+button feedback, back arrow, the `.err` fix — landed in one commit instead of four.
+
+**Verification is of the final tree only.** 1049 tests / 44 files pass, typecheck clean, build
+compiled, measured on `bc0b363`. `41fde1c` and `bedea64` are each self-contained and should be
+green in isolation; that was not checked out and proven, so it is not claimed.
+
+### Production, measured after the push
+
+| Check | Result |
+| --- | --- |
+| `deploy-smoke.ts --url https://babysteps-germany.vercel.app` | **32/32 passed** |
+| `NEXT_PUBLIC_SITE_URL` in Vercel production | confirmed by the smoke's own ICS-link check |
+| the new build is live, not just deployed | `/` server HTML carries `data-motion="playing"`, which only the new landing emits |
+| the false money sentence | `POST /api/ics` for `baby_health_insurance` → 200, the sentence appears **0** times; the line now reads *"not a legal deadline and nothing stops you applying after it."* |
+
+### Carried forward
+
+Tracked in `knowledge/plans/2026-11-19-next-session-prep.md`, which is the single list. Nothing in
+§§10–14 is left half-applied; what remains is either a human-held ruling, a device measurement, or
+the deferred look-and-feel workstream the human separated out explicitly:
+
+> "rest we still need to work on the look and feel of how the pages come up and how the information
+> is presented."
+
+Changes outside discussed scope: NONE.

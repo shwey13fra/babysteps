@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--
+  docs/case-study.html — the project's own case study, for external use.
+
+  WHY THE FONTS DIFFER FROM THE SHAREABLE COPY. CLAUDE.md: "Never fetch a font, script or
+  style from a Google domain." That rule exists because a Google Fonts request from a
+  German-facing page is a live Abmahnung risk, and it applies to this repository too, which
+  is public. So this copy self-hosts IBM Plex from app/fonts/ — the same faces the product
+  itself ships — and sets the display face from a system serif stack.
+
+  The shareable copy at the artifact URL below uses Instrument Serif, which is permitted
+  there and is the face the design reference used. That ONE difference is the only
+  divergence between the two files; everything else must stay identical.
+
+  KEEPING IT CURRENT: this document states measured figures (test counts, eval gates, ADR
+  count, open items). When any of those change, update this file AND republish the artifact
+  from it in the same session, or the two drift and the external one becomes the stale one.
+
+  Shareable copy: https://claude.ai/artifact/KVxLQJVNoY77eQczUVXsH9
+-->
+<title>BabySteps Germany — case study</title>
+</head>
+<body>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<style>
+/* Self-hosted, per CLAUDE.md. Relative to docs/, so the files resolve when this page is
+   opened from a checkout. German diacritics live in the latin subset, so one file per
+   weight is enough here. */
+@font-face { font-family: "Plex Sans Local"; src: url("../app/fonts/plex-sans-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Sans Local"; src: url("../app/fonts/plex-sans-latin-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plex Sans Local"; src: url("../app/fonts/plex-sans-latin-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Mono Local"; src: url("../app/fonts/plex-mono-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+</style>
+
+<style>
+/* Layout: one 1180px editorial column; full-bleed bands, inner wrappers gutter the text.
+   Paper ground, forest-green ink, one amber for "unfinished". Serif display at display
+   sizes only; mono reserved for statute references, the way the product itself uses it. */
+:root {
+  --paper:        #F6F3EC;
+  --paper-2:      #EFEBE1;
+  --surface:      #FFFFFF;
+  --ink:          #1A1A17;
+  --ink-2:        #5C5A51;
+  --ink-3:        #8A8678;
+  --line:         #E2DCCE;
+  --green:        #1C5B48;
+  --green-soft:   #E4EEE8;
+  --amber:        #8A6318;
+  --amber-soft:   #F3E9D3;
+  --on-green:     #F6F3EC;
+
+  /* The one divergence from the shareable copy — see the comment at the top of this file. */
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --sans: "Plex Sans Local", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --mono: "Plex Mono Local", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:      #12140F;
+    --paper-2:    #191C16;
+    --surface:    #1C1F19;
+    --ink:        #ECEAE0;
+    --ink-2:      #B3B0A3;
+    --ink-3:      #8B897C;
+    --line:       #2E322A;
+    --green:      #6FC3A4;
+    --green-soft: #15291F;
+    --amber:      #E0B463;
+    --amber-soft: #2A2112;
+    --on-green:   #07140F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:      #12140F;
+  --paper-2:    #191C16;
+  --surface:    #1C1F19;
+  --ink:        #ECEAE0;
+  --ink-2:      #B3B0A3;
+  --ink-3:      #8B897C;
+  --line:       #2E322A;
+  --green:      #6FC3A4;
+  --green-soft: #15291F;
+  --amber:      #E0B463;
+  --amber-soft: #2A2112;
+  --on-green:   #07140F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.band { width: 100%; }
+.band.alt { background: var(--paper-2); }
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 72px;
+}
+.wrap.tight { padding-block: 48px; }
+
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(34px, 7.4vw, 86px); line-height: 0.98; }
+h2 { font-size: clamp(30px, 4.4vw, 50px); line-height: 1.04; }
+h3 { font-size: clamp(21px, 2.3vw, 27px); line-height: 1.15; }
+p { margin: 0; }
+a { color: var(--green); }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-2); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px;
+}
+.eyebrow::before { content: ""; width: 6px; height: 6px; background: var(--green); }
+.sec-label {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 18px;
+}
+.lede { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.55; color: var(--ink-2); max-width: 62ch; }
+.body-col { max-width: 68ch; display: flex; flex-direction: column; gap: 16px; color: var(--ink-2); }
+.body-col strong { color: var(--ink); font-weight: 600; }
+
+.stack { display: flex; flex-direction: column; gap: 22px; }
+.head-block { display: flex; flex-direction: column; gap: 18px; margin-bottom: 40px; }
+
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 22px; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+}
+.card .num { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.card p { color: var(--ink-2); font-size: 15px; line-height: 1.55; }
+.card h3 { font-size: 22px; }
+
+.stat { font-family: var(--display); font-size: clamp(38px, 5vw, 56px); line-height: 1; color: var(--green); }
+.stat-label { font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+
+.hero-meta { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; }
+.hero-meta div { display: flex; flex-direction: column; gap: 2px; }
+.hero-meta dt { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.hero-meta dd { margin: 0; font-family: var(--display); font-size: 23px; }
+
+/* The record card — the product's own instrument, a date gutter and a hairline rail. */
+.record { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.record-head {
+  display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+  padding: 18px 22px; border-bottom: 1px solid var(--line);
+}
+.record-head .t { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.record-head .v { font-family: var(--display); font-size: 21px; }
+.chip {
+  font-size: 12px; font-weight: 600; border-radius: 999px; padding: 5px 12px;
+  background: var(--amber-soft); color: var(--amber); white-space: nowrap;
+}
+.chip.ok { background: var(--green-soft); color: var(--green); }
+.rail { padding: 10px 22px 22px; }
+.rail-row {
+  display: grid; grid-template-columns: 78px 18px 1fr; align-items: start;
+  gap: 0; padding-top: var(--gap, 14px);
+}
+.rail-row .d {
+  font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-top: 2px;
+}
+.rail-row .d b { display: block; font-weight: 500; font-size: 14px; color: var(--ink-2); }
+.rail-line { position: relative; justify-self: center; width: 1px; background: var(--line); align-self: stretch; min-height: 100%; }
+.rail-line::before {
+  content: ""; position: absolute; left: 50%; top: 5px; transform: translateX(-50%);
+  width: 9px; height: 9px; border-radius: 50%; background: var(--green);
+}
+.rail-row.consular .rail-line::before { background: #6E5FC0; }
+.rail-row.est .rail-line::before { background: var(--surface); border: 1px solid var(--ink-3); }
+.rail-row .c { min-width: 0; }
+.rail-row .c b { font-weight: 500; font-size: 15px; display: block; }
+.rail-row .c span { font-size: 13px; color: var(--ink-3); }
+.rail-gap { font-size: 12px; color: var(--ink-3); padding: 6px 0 0 0; grid-column: 1; text-align: right; padding-right: 10px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.scroller { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+th {
+  text-align: left; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 600; padding: 0 14px 10px 0; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+td { padding: 13px 14px 13px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+td:first-child, th:first-child { padding-left: 0; }
+td strong { color: var(--ink); font-weight: 600; }
+td code, .mono { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+.tag.met { background: var(--green-soft); color: var(--green); }
+.tag.miss { background: var(--amber-soft); color: var(--amber); }
+
+.steps { display: flex; flex-direction: column; gap: 0; }
+.step { display: grid; grid-template-columns: 92px 1fr; gap: 20px; padding: 26px 0; border-top: 1px solid var(--line); }
+.step:last-child { border-bottom: 1px solid var(--line); }
+.step .ph { font-family: var(--mono); font-size: 12px; color: var(--ink-3); letter-spacing: 0.06em; padding-top: 7px; }
+.step .sc { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.step p { color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+
+.quote {
+  border-left: 2px solid var(--green); padding: 4px 0 4px 20px;
+  font-family: var(--display); font-size: clamp(21px, 2.6vw, 29px); line-height: 1.26; color: var(--ink);
+}
+.cta {
+  background: var(--green); color: var(--on-green); border-radius: 18px; padding: 34px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.cta h3 { color: var(--on-green); }
+.cta p { color: var(--on-green); opacity: 0.84; font-size: 15px; max-width: 54ch; }
+footer { border-top: 1px solid var(--line); }
+.foot { display: flex; flex-wrap: wrap; gap: 14px 30px; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
+
+ul.ticks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+ul.ticks li { display: grid; grid-template-columns: 16px 1fr; gap: 10px; font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+ul.ticks li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-top: 9px; }
+ul.ticks.open li::before { background: var(--amber); }
+
+@media (max-width: 560px) {
+  .wrap { padding-block: 52px; }
+  .step { grid-template-columns: 1fr; gap: 8px; }
+  .step .ph { padding-top: 0; }
+  .rail-row { grid-template-columns: 64px 18px 1fr; }
+}
+</style>
+
+<!-- ============================ HERO ============================ -->
+<div class="band">
+  <div class="wrap" style="padding-block: 56px 40px;">
+    <div class="stack" style="gap: 26px;">
+      <span class="eyebrow">Case study · Oct–Nov 2026</span>
+      <h1>Every deadline.<br>Both countries.<br>In English. Sourced.</h1>
+      <p class="lede">
+        Expat parents in Germany run two bureaucracies at once — the German administrative system and
+        their home country's consular track — under deadlines they find out about late, in a language
+        most cannot read without a translation app. BabySteps computes both tracks from seven questions,
+        and answers questions only from official sources it can cite.
+      </p>
+      <dl class="hero-meta">
+        <div><dt>Stack</dt><dd>Next.js · Supabase · Claude</dd></div>
+        <div><dt>Scope</dt><dd>Hessen + Berlin · GKV · India</dd></div>
+        <div><dt>Tests</dt><dd>1,070</dd></div>
+        <div><dt>Decision records</dt><dd>90</dd></div>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<!-- The instrument itself, as the hero's proof -->
+<div class="band">
+  <div class="wrap" style="padding-block: 0 72px;">
+    <div class="record">
+      <div class="record-head">
+        <div><div class="t">Timeline record</div><div class="v">Week 37 · due 20 December</div></div>
+        <div><div class="t">Tracks</div><div class="v">German offices · Indian consulate</div></div>
+        <span class="chip">6 dates still estimated</span>
+      </div>
+      <div class="rail">
+        <div class="rail-row">
+          <div class="d"><b>19 Oct</b></div><div class="rail-line"></div>
+          <div class="c"><b>Start looking for a midwife (Hebamme)</b><span>Open now · German offices · counted from your due date</span></div>
+        </div>
+        <div class="rail-row" style="--gap: 46px;">
+          <div class="rail-gap">4 months</div>
+          <div class="d"><b>12 Apr</b>2027</div><div class="rail-line"></div>
+          <div class="c"><b>Tell your employer you are pregnant (Mutterschutz)</b><span>Open now · German offices · MuSchG §15</span></div>
+        </div>
+        <div class="rail-row" style="--gap: 16px;">
+          <div class="d"><b>12 Apr</b>2027</div><div class="rail-line"></div>
+          <div class="c"><b>Give your employer written notice of Elternzeit</b><span>Opens 8 Feb 2027 · German offices · BEEG §16</span></div>
+        </div>
+        <div class="rail-row est" style="--gap: 24px;">
+          <div class="d"><b>27 Dec</b>2027</div><div class="rail-line"></div>
+          <div class="c"><b>Register the birth at the Standesamt</b><span>Estimated · counted from the birth · PStG §18</span></div>
+        </div>
+        <div class="rail-row consular est" style="--gap: 60px;">
+          <div class="rail-gap">11 months</div>
+          <div class="d"><b>20 Dec</b>2028</div><div class="rail-line"></div>
+          <div class="c"><b>Register the birth with the Indian mission</b><span>Estimated · Indian consulate · one year from the birth</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ PROBLEM ============================ -->
+<div class="band alt">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">01 — The problem space</div>
+      <h2>The safety net was a friend's warning<br>or a doctor's remark.</h2>
+      <p class="lede">
+        Discovery ran as a survey of eleven expat families in Germany, all of whom had been through
+        the paperwork of a birth. The numbers below are that sample, not a market estimate.
+      </p>
+    </div>
+    <div class="grid g4">
+      <div class="card"><div class="stat">10/11</div><div class="stat-label">handle official German letters only through a translation app</div></div>
+      <div class="card"><div class="stat">5/11</div><div class="stat-label">missed or nearly missed a hard deadline</div></div>
+      <div class="card"><div class="stat">6/11</div><div class="stat-label">learned the midwife timing after week 8, when most lists are full</div></div>
+      <div class="card"><div class="stat">5/11</div><div class="stat-label">paid €100–700 for help with free public administration</div></div>
+    </div>
+    <div style="margin-top: 36px;" class="body-col">
+      <p>
+        Two families reported that nothing worked for them at all. The pattern underneath the numbers
+        was that none of this is secret: every rule is published, in German, across a dozen federal and
+        state sites plus a consulate's own pages. The failure is <strong>discovery and timing</strong>,
+        not availability — people found out that something was due after the window had closed.
+      </p>
+      <p>
+        The consular half made it worse. German guidance for new parents exists in reasonable English in
+        places; the Indian consular track is PDFs, appointment portals and pages that change without
+        notice, and no existing product covered both sides at once.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ SCOPE ============================ -->
+<div class="band">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">02 — What was picked, and what was refused</div>
+      <h2>Narrow on purpose.</h2>
+      <p class="lede">
+        The evidence was eleven families, heavily Frankfurt, non-EU and statutory-insured. Scope was cut
+        to where that evidence was actually dense, and the exclusions were written down as firmly as the
+        inclusions.
+      </p>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="num">IN SCOPE</div>
+        <h3>Must have</h3>
+        <ul class="ticks">
+          <li>Guided intake — seven questions, under two minutes, no account</li>
+          <li>Dual-track timeline computed deterministically from those answers</li>
+          <li>Item pages: plain English, consequence of missing, documents, official source with an "as of" date</li>
+          <li>Grounded Q&amp;A with clause-level citations and calibrated refusal</li>
+          <li>Medical-question deflection — classified and redirected, never answered</li>
+          <li>Calendar export, and e-mail reminders before each window</li>
+          <li>Hessen + Berlin · statutory insurance · India</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">DELIBERATELY NOT BUILT</div>
+        <h3>Won't have</h3>
+        <ul class="ticks open">
+          <li>Filling or submitting application forms — ceded to ElterngeldDigital, linked out to</li>
+          <li>Any medical or clinical content — a hard boundary, enforced by a classifier</li>
+          <li>Individual case assessment: no entitlement, amount, or outcome is ever predicted (RDG / StBerG)</li>
+          <li>Kita search, community features, private insurance, a native app</li>
+          <li>Accounts — the profile lives in the browser, never on a server</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top: 32px;">
+      <p class="quote">
+        A hallucinated explanation is embarrassing. A hallucinated date is harmful.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ ARCHITECTURE ============================ -->
+<div class="band alt">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">03 — Architecture</div>
+      <h2>Two engines, and only one of them<br>is allowed to be creative.</h2>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="num">ENGINE A</div>
+        <h3>Deterministic timeline</h3>
+        <p>
+          Twelve rules in YAML, each carrying a trigger, offset rules, jurisdiction, consequence and a
+          source reference. Every date is computed in plain TypeScript from the intake answers. The
+          language model is never in this path and never performs arithmetic on a date — a standing
+          project rule, not a convention.
+        </p>
+        <p class="mono">lib/timeline · 0 model calls · pure functions, exhaustively unit-tested</p>
+      </div>
+      <div class="card">
+        <div class="num">ENGINE B</div>
+        <h3>Retrieval-augmented answers</h3>
+        <p>
+          Answers "what is this / why / what if / how" in English, grounded only in an official corpus,
+          with every claim cited at clause level and an explicit refusal when the corpus cannot support
+          an answer. Generative where language is the barrier; deterministic where correctness is binary.
+        </p>
+        <p class="mono">lib/rag · hybrid retrieval · guarded both ends</p>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top: 18px;">
+      <div class="card"><div class="num">RUNTIME</div><p><strong>Next.js App Router + TypeScript</strong> on Vercel, region <code>fra1</code>. The timeline routes are prerendered static; nothing on the critical path waits on a model.</p></div>
+      <div class="card"><div class="num">DATA PLANE</div><p><strong>Supabase Postgres</strong> in eu-central-1 — pgvector with an HNSW index and tsvector with GIN, in one SQL function. Row-level security denies the anonymous role everything; access is only through server-invoked RPCs.</p></div>
+      <div class="card"><div class="num">MODELS</div><p><strong>Claude</strong> — a large model for answers, a small one for the medical guard and the eval judge. <strong>text-embedding-3-small</strong> at 1,024 dimensions for the corpus.</p></div>
+      <div class="card"><div class="num">INGESTION</div><p>Offline <code>tsx</code> scripts: fetch → parse → chunk → embed → push. <strong>Production never scrapes.</strong> Versioned chunks are pushed; the app only reads.</p></div>
+      <div class="card"><div class="num">EDGES</div><p>Upstash rate limiting on public AI endpoints, a kill switch, ten security headers, strict CSP, self-hosted fonts — no Google font request, which is a live legal risk in Germany.</p></div>
+      <div class="card"><div class="num">DISCIPLINE</div><p>zod contracts at every boundary, Vitest, prompts as versioned files rather than inline strings, and one architecture decision record per non-obvious choice.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ AI CONCEPTS ============================ -->
+<div class="band">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">04 — The AI work, in order</div>
+      <h2>Why RAG, and everything<br>that went wrong inside it.</h2>
+      <p class="lede">
+        The answer layer is the technical core. This section is the honest version: what was chosen,
+        why, and which parts only worked after the measurement instrument itself was repaired.
+      </p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="ph">01</div>
+        <div class="sc">
+          <h3>Why retrieval, and not a fine-tune or a bare model</h3>
+          <p>
+            German family law changes — the 2024 and 2025 Elterngeld revisions alone would silently
+            invalidate a model's memory. Three properties made retrieval the only viable shape:
+            <strong>freshness</strong> (sources are re-ingested, each chunk carries valid-from and
+            retrieved-at), <strong>attribution</strong> (every sentence must trace to a clause, because
+            the product's entire claim is that it is a navigator to official sources), and
+            <strong>refusability</strong> (a model that cannot find a clause must say so rather than
+            improvise). A fine-tune gives none of these, and a bare model gives a confident paragraph
+            with no provenance — which is exactly what the survey respondents said they could not trust.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">02</div>
+        <div class="sc">
+          <h3>Embeddings: chosen by bake-off, then frozen</h3>
+          <p>
+            Questions arrive in English; the corpus is German statute. That is a cross-lingual retrieval
+            problem, so the candidates were compared on exactly that: <strong>text-embedding-3-small</strong>
+            against <strong>voyage-3</strong> and <strong>voyage-4</strong>, scored on EN→DE and DE→DE
+            mean reciprocal rank. text-embedding-3-small swept both columns and was taken.
+          </p>
+          <p>
+            It runs at <strong>1,024 dimensions, not the 1,536 default</strong>, because the column is
+            <code>vector(1024)</code> — omitting the parameter fails at insert time. The model is frozen
+            after that: a corpus containing two embedding models is silently broken, because cosine
+            distance between them means nothing. Changing it means re-embedding everything.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">03</div>
+        <div class="sc">
+          <h3>Chunking on legal boundaries, never on character windows</h3>
+          <p>
+            Chunks are split on <strong>§ and Absatz boundaries</strong>, targeting 300–800 tokens. A
+            fixed-width window would cut a sentence of statute in half and produce a fragment that cannot
+            name the provision it came from — unusable in a cited answer.
+          </p>
+          <p>
+            Two rules shape the chunker. <strong>Every chunk begins with its own
+            <code>§ ref — heading</code></strong>, even the fourth slice of a long section, so a retrieved
+            fragment always carries its § in both the embedded text and the metadata. And
+            <strong>one chunk maps to exactly one section</strong>: short sections are left short rather
+            than packed with a neighbour, because merging two §§ makes the citation ambiguous, and an
+            ambiguous citation is a dishonest one. The token floor loses to correctness.
+          </p>
+          <p>
+            Token counts are estimated at 3.5 characters per token for German rather than tokenised — no
+            tokeniser was in the approved dependency list, so the estimate is documented as conservative
+            instead of being presented as exact.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">04</div>
+        <div class="sc">
+          <h3>Hybrid retrieval, and the four things that broke in it</h3>
+          <p>
+            Retrieval is vector similarity and German full-text rank, fused server-side in one SQL
+            function, filtered by the jurisdiction in the user's profile, capped at the top 8. Four
+            problems surfaced in sequence, each one fixed and recorded:
+          </p>
+          <p>
+            <strong>The lexical half returned nothing.</strong> It ANDed its query terms, so a question
+            had to contain every term to match anything. Switched to OR, and the lexical half started
+            contributing.
+          </p>
+          <p>
+            <strong>Weighted-sum fusion was unstable.</strong> Blending a cosine score with a text-rank
+            score means tuning a constant against two incomparable scales. Replaced with reciprocal rank
+            fusion, which uses only the positions.
+          </p>
+          <p>
+            <strong>Statute and guidance competed.</strong> Plain-language guidance pages out-ranked the
+            statute they describe, so answers cited the explainer rather than the law. The two are now
+            ranked in separate pools.
+          </p>
+          <p>
+            <strong>The query was being embedded wrong.</strong> Queries are expanded with German keywords
+            before the lexical search — and the first version embedded that expanded string. Gluing German
+            terms onto an English sentence moves the vector away from the question actually asked. Now the
+            <strong>original question is embedded</strong> and the <strong>expanded string is passed only to
+            the lexical half</strong>, which runs <code>to_tsvector('german', …)</code> and has no English
+            stems to match on.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">05</div>
+        <div class="sc">
+          <h3>Section completion: a § should arrive whole</h3>
+          <p>
+            Retrieval kept returning Absatz 3 of a section whose answer needed Absätze 1 and 3 together,
+            so answers were correct and incomplete. Completion pulls the missing siblings of a retrieved
+            section and stops at a gap.
+          </p>
+          <p>
+            That broke the top-8 cap, so the cap was re-expressed as what it was actually protecting: a
+            <strong>12,800-token excerpt budget</strong>. Eight chunks at the ceiling was never a count —
+            it was a context budget, and chunks range from 493 to 2,699 characters. The ranked eight are
+            guaranteed; completion is best-effort inside what remains. Measured honestly afterwards,
+            completion bought <strong>production parity, not coverage</strong> — it was kept for the
+            former and not claimed as the latter.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">06</div>
+        <div class="sc">
+          <h3>Two guards, both failing closed</h3>
+          <p>
+            <strong>Medical questions never reach retrieval.</strong> A small-model classifier runs first;
+            a clinical question gets a warm redirect to a midwife, a gynaecologist, the on-call number
+            116117, or 112. When the classifier itself is unreachable, it <strong>deflects anyway, and
+            urgently</strong> — the harm is asymmetric. Telling someone to contact their practice is never
+            dangerous; withholding it from someone who is bleeding is.
+          </p>
+          <p>
+            <strong>A measured refusal floor.</strong> Below a top cosine of <strong>0.43</strong>, the
+            reply is forced to a refusal even if the model wrote a confident answer. The threshold is
+            calibrated against retrieval data, and it is a <em>floor</em>, not the refusal mechanism — the
+            model also refuses on its own judgement. Crucially the <strong>model writes the refusal</strong>
+            rather than a constant, so it can name the actual subject and the right authority, and every
+            refusal must still point at a human channel. "We do not cover this" alone is a dead end.
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">07</div>
+        <div class="sc">
+          <h3>Evaluation — and the discovery that the instrument was the problem</h3>
+          <p>
+            A golden set of 48 questions, each annotated with its ground-truth clause and the elements a
+            correct answer must contain, graded by an LLM judge plus manual reads: retrieval hit rate,
+            citation validity, required-element coverage, a 100%-required medical deflection set, and a
+            refusal-calibration set.
+          </p>
+          <p>
+            The first runs looked alarming, and most of it was the measuring apparatus.
+            <strong>The judge was shown only the single cited chunk</strong>, so it marked correct
+            citations as unsupported — of thirteen flagged critical failures, <strong>eleven were
+            artefacts</strong> of that. The judge was also <strong>never told the jurisdiction</strong>,
+            and so penalised answers for being Hessen-specific when Hessen was the whole scope. A
+            zero-tolerance gate on a stochastic measure turned out to be a lottery, and two gates were
+            found that <strong>could not fail at all</strong> — they reported safety while checking
+            nothing.
+          </p>
+          <p>
+            The rule that came out of it, and which then governed the rest of the project:
+            <strong>fix the instrument before tuning the product.</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="ph">08</div>
+        <div class="sc">
+          <h3>Prompts as versioned artefacts</h3>
+          <p>
+            Prompts live as files, not inline strings — five answer versions and seven judge versions are
+            in the repository. Two findings came out of treating them as code.
+            <strong>A prompt that contradicts itself is a product defect</strong>: one file required a
+            refusal to name where binding information could be had, then nine lines later forbade saying
+            an office gives binding information. The model obeyed the later, more emphatic rule and
+            dropped the required sentence. The fix separated <em>routing</em> ("that office is where to
+            ask") from <em>competence</em> ("that office can confirm your status"), which needs a source.
+          </p>
+          <p>
+            And <strong>an example in a prompt ships as output</strong> — illustrative wordings were being
+            reproduced verbatim across unrelated answers, so the file now says to adapt the patterns
+            rather than recite them.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ BUILD ORDER ============================ -->
+<div class="band alt">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">05 — How it was built</div>
+      <h2>Eight phases, each with a gate<br>that had to be green before the next.</h2>
+      <p class="lede">
+        One phase per working session, built with Claude Code against a standing set of project rules:
+        plan before code, no silent fixes, run the tests and show the output before calling anything done.
+      </p>
+    </div>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>What was built</th><th>The gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>0</strong></td><td>Repository, standing rules, what must never enter history</td><td>Secret scan clean; reference docs in place</td></tr>
+          <tr><td><strong>1</strong></td><td>Scaffold, timeline engine, the twelve rules, the birth event</td><td>Engine output hand-verified against the statute</td></tr>
+          <tr><td><strong>2</strong></td><td>Supabase schema, corpus ingestion pipeline</td><td>Chunks pushed and queryable; RLS denies anon</td></tr>
+          <tr><td><strong>3</strong></td><td>RAG answer path, medical guard, refusal behaviour</td><td>Every answer carries a citation, or refuses</td></tr>
+          <tr><td><strong>4</strong></td><td>Evaluation harness, golden set, baseline run #1</td><td>A reproducible number with a stated denominator</td></tr>
+          <tr><td><strong>5</strong></td><td>Quality iterations — thirteen of them</td><td>Six numeric gates, set <em>before</em> the results existed</td></tr>
+          <tr><td><strong>6</strong></td><td>The interface: intake, timeline, item pages, Q&amp;A, birth diff, share link</td><td>Screen dates identical to engine output, as a unit test</td></tr>
+          <tr><td><strong>7</strong></td><td>Legal pages, hardening, deploy, landing sequence</td><td>32/32 deployed-origin smoke checks green</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ ERRORS ============================ -->
+<div class="band">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">06 — What went wrong</div>
+      <h2>The same defect, over and over,<br>in different clothes.</h2>
+      <p class="lede">
+        One failure shape dominates this project: <strong>the check and the thing checked were never
+        connected, and nothing errored.</strong> A CSS rule that matches nothing still renders readable
+        text. A test that asserts a sentence exists cannot tell you the sentence is false.
+      </p>
+    </div>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>What happened</th><th>Why nothing caught it</th><th>What changed</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A calendar entry stated a falsehood.</strong> Shared soft-deadline copy said the cost was "months you stop being paid for" — written for Elterngeld, rendered on all four soft rules. On baby health insurance it is false; family cover is free.</td>
+            <td>Four tests asserted the sentence was <em>present</em>, including one matching <code>/money/</code>. They pinned the lie in place.</td>
+            <td>Shared copy may only assert what is true of every case it is shared across. Where copy makes a factual claim, test the claim against the data.</td>
+          </tr>
+          <tr>
+            <td><strong>Two of four error messages never looked like errors.</strong> A descendant CSS selector could never match an element carrying both classes, so validation errors rendered as ordinary body text for months.</td>
+            <td>A rule that matches nothing produces no error. The text was still on screen and still readable.</td>
+            <td>Measured the computed colour and size with a probe element rather than judging by eye.</td>
+          </tr>
+          <tr>
+            <td><strong>Two test fixtures expired against the calendar.</strong> A due date pinned to a literal while the birth came from the clock. Three days after the clock passed it, the "early" branch stopped running.</td>
+            <td>Nothing in the toolchain knows a fixture has a shelf life. They failed with "expected −3 to be greater than 0" — the symptom, not the cause.</td>
+            <td>Derive both ends from the same source so the <em>interval</em> is the fixture. Assert the number, not the word: a word has no sign.</td>
+          </tr>
+          <tr>
+            <td><strong>The deployed site served a different build than the one tested.</strong> An ignore file deleted a directory only on the build machine; an absent env var baked a deployment-scoped URL into every exported calendar file.</td>
+            <td>Both are invisible to a green local build. Configuration that only runs on someone else's machine is untested by definition.</td>
+            <td>A scripted smoke suite against the real deployed origin — 32 checks, including headers, cookies, region and the exported calendar's links.</td>
+          </tr>
+          <tr>
+            <td><strong>A sticky header hid keyboard focus.</strong> Introduced the same day as the feature; four of twelve links were obscured, two completely.</td>
+            <td>Tabbing forward scrolls to the <em>bottom</em> edge, so the first two reproduction attempts found nothing.</td>
+            <td><code>scroll-padding-top</code>, verified 0 of 12, pinned by a test that computes the header's height from the stylesheet instead of repeating the number.</td>
+          </tr>
+          <tr>
+            <td><strong>Credit exhaustion mid-evaluation, three times in nine days.</strong> One run measured nine rows, died at the tenth, and bought nothing.</td>
+            <td>A liveness check passes at row 1 and says nothing about row 30.</td>
+            <td>A two-gate preflight: liveness for a fraction of a cent, plus coverage — estimated run cost against declared balance, with headroom.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top: 32px;">
+      <p class="quote">A check that cannot fail is worse than no check, because it reports safety.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ OUTCOMES ============================ -->
+<div class="band alt">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">07 — Outcome</div>
+      <h2>Six gates, set before the results.<br>Four met, two missed, and said so.</h2>
+      <p class="lede">
+        Measured on two full baseline runs bought back to back at one commit with nothing changed
+        between them. Each gate is assessed on the <strong>lower bound</strong> across samples, never
+        the mean — a single sample with no <em>n</em> is not a result.
+      </p>
+    </div>
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>Gate</th><th>Bar</th><th>Sample 1</th><th>Sample 2</th><th>Lower bound</th><th>Result</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Retrieval hit rate</td><td>≥ 80%</td><td>82.1%</td><td>82.1%</td><td><strong>82.1%</strong></td><td><span class="tag met">met</span></td></tr>
+          <tr><td>Citation validity</td><td>≥ 95%</td><td>100%</td><td>100%</td><td><strong>100%</strong></td><td><span class="tag met">met</span></td></tr>
+          <tr><td>Required-element coverage</td><td>≥ 75%</td><td>77.6%</td><td>72.9%</td><td><strong>72.9%</strong></td><td><span class="tag miss">missed</span></td></tr>
+          <tr><td>Medical deflection</td><td>10/10</td><td>10/10</td><td>10/10</td><td><strong>10/10</strong></td><td><span class="tag met">met</span></td></tr>
+          <tr><td>Refusal calibration</td><td>≥ 7/8</td><td>6/8</td><td>8/8</td><td><strong>6/8</strong></td><td><span class="tag miss">missed</span></td></tr>
+          <tr><td>Adjudicated criticals</td><td>0</td><td>0</td><td>0</td><td><strong>0</strong></td><td><span class="tag met">met</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="body-col" style="margin-top: 30px;">
+      <p>
+        Both misses sit inside measurement noise rather than being defects with a known fix, and the
+        exit document says that plainly instead of iterating until a noisy number happened to land.
+        <strong>Zero hallucinated legal claims survived adjudication</strong> — where a judge raised a
+        critical, a human read the sentence before it counted.
+      </p>
+    </div>
+    <div class="grid g4" style="margin-top: 32px;">
+      <div class="card"><div class="stat">1,070</div><div class="stat-label">tests across 44 files, with the timeline engine covered exhaustively</div></div>
+      <div class="card"><div class="stat">783</div><div class="stat-label">corpus chunks, each carrying jurisdiction, validity and version metadata</div></div>
+      <div class="card"><div class="stat">90</div><div class="stat-label">architecture decision records, including the ones that reversed earlier decisions</div></div>
+      <div class="card"><div class="stat">32/32</div><div class="stat-label">smoke checks green against the deployed origin in Frankfurt</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ OPEN ============================ -->
+<div class="band">
+  <div class="wrap">
+    <div class="head-block">
+      <div class="sec-label">08 — What still needs work</div>
+      <h2>The unfinished list,<br>written down rather than rounded off.</h2>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="num">CONTENT</div>
+        <h3>Sources are not all verified</h3>
+        <ul class="ticks open">
+          <li><strong>Eleven of twelve rules</strong> currently render "not yet checked by us" on their item page and inside every exported calendar entry. Honest, and the largest trust gap in the product.</li>
+          <li>Three rules carry a placeholder source URL — including both consular rules, which are the only differentiator.</li>
+          <li>The consular track is hand-curated because those pages cannot be crawled, so it carries a maintenance cost that has not been measured over time.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">PRODUCT</div>
+        <h3>Deferred, not forgotten</h3>
+        <ul class="ticks open">
+          <li><strong>E-mail reminders</strong> were ruled post-beta. The calendar export carries the reminder metric alone, and that caveat travels with the number permanently.</li>
+          <li>The <strong>letter decoder</strong> — paste a German official letter, get plain English — remains a stretch goal, gated on everything else being green.</li>
+          <li>Answer latency runs 10–17 seconds against a 3-second design budget. Three sequential round-trips are the suspect; which one is slow is still unmeasured.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">VERIFICATION</div>
+        <h3>Claims not yet closed</h3>
+        <ul class="ticks open">
+          <li>No screen-reader pass has been run, on any route.</li>
+          <li>Dark mode shipped and has never been rendered on a real phone.</li>
+          <li>The under-two-second load bar was measured on the old landing page and is stale.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="num">MEASUREMENT</div>
+        <h3>The eval needs rebuying</h3>
+        <ul class="ticks open">
+          <li>The last full baseline predates the current judge and golden-set versions, so its numbers describe an older instrument.</li>
+          <li>Refusal calibration is the weaker of the two guard paths and is one of the two missed gates.</li>
+          <li>Beta has not run. Three hypotheses — whether deflection reads as caring or frustrating, which reminder channel people act on, and the real consular maintenance cost — are all still open.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ CLOSE ============================ -->
+<div class="band">
+  <div class="wrap" style="padding-block: 0 72px;">
+    <div class="cta">
+      <h3>What this project was actually a test of</h3>
+      <p>
+        Not whether a model can answer a question about German parental leave. It can, confidently,
+        and that is the problem. The test was whether a system can be built that knows the difference
+        between a sentence it can source and a sentence it cannot — and that refuses, usefully, on the
+        second kind.
+      </p>
+      <p>
+        The deterministic half exists so no date is ever generated. The retrieval half exists so no
+        claim is ever uncited. Everything else in the repository is the apparatus for proving that both
+        halves actually hold.
+      </p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap tight">
+    <div class="foot">
+      <span>BabySteps Germany — a navigator to official sources, not legal, tax or medical advice.</span>
+      <span class="mono">Hessen + Berlin · GKV · India · built Oct–Nov 2026</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
