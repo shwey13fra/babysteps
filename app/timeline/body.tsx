@@ -10,6 +10,7 @@
 // today band as the only full-bleed element and the only 2px rule, consular
 // items behind a 3px violet left border.
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { termToShow, type TimelineRow, type TimelineView } from "@/lib/ui/timeline-rows";
 
@@ -46,8 +47,22 @@ function Row({ row, linkItems }: { row: TimelineRow; linkItems: boolean }) {
     </>
   );
 
+  // The rail's distance to the row above, as a custom property so the whole
+  // measurement lives in one place and the CSS only consumes it.
+  const style = row.gap ? ({ "--tl-gap": `${row.gap.px}px` } as CSSProperties) : undefined;
+
   return (
-    <li className="row">
+    <li className="row" style={style}>
+      {/* The interval the gap stands for, for the gaps big enough to need it.
+          aria-hidden deliberately, and this is NOT the icon-only-button case:
+          both dates either side are on screen in the gutter, so a screen reader
+          already has the interval exactly. "3 months" would restate it less
+          precisely and interrupt the list on the way past. */}
+      {row.gap?.label ? (
+        <span className="gap-note" aria-hidden="true">
+          {row.gap.label}
+        </span>
+      ) : null}
       <div className="date">
         <b>{row.date}</b>
         {row.dateNote}

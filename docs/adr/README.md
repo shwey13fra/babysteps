@@ -34,6 +34,8 @@ Add a row below in the same commit that adds the ADR.
 | 086 | The brochure may move, the instrument may not — motion is permitted on `/` only | accepted, amends design-system §6 |
 | 087 | A dark scheme, measured rather than asserted | accepted, adds design-system §2b |
 | 088 | A rule may say how to start, not only when it is due | accepted, adds `how_to` to the rule schema |
+| 089 | The rail measures time | accepted, proportional row spacing + a sticky today band on `/timeline` |
+| 090 | The row says whether you can act yet | accepted, window state leads the metadata line |
 
 ## Reserved numbers
 

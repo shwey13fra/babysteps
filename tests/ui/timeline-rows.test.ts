@@ -23,12 +23,18 @@ import {
   formatGutterDate,
   formatLongDate,
   pregnancyWeek,
+  metaLineFor,
   stateFor,
   termToShow,
   toRow,
   toView,
   DO_NEXT_LIMIT,
+  railGapPx,
+  gapLabelFor,
+  withRailGaps,
+  RAIL_GAP_MAX_PX,
 } from "@/lib/ui/timeline-rows";
+import type { TimelineRow } from "@/lib/ui/timeline-rows";
 
 /** Copied verbatim from app/dev/timeline/page.tsx. */
 const PROFILE: IntakeProfile = {
@@ -504,5 +510,196 @@ describe("an item the reader marked done", () => {
       expect(toRow(item, timeline.as_of, true).state).toBe("done");
       expect(toRow(item, timeline.as_of, false).state).toBe(stateFor(item));
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The rail measures time — design pass 2026-11-24, ADR-089
+// ---------------------------------------------------------------------------
+
+/** A bare row, because these functions only ever read `iso`. */
+const railRow = (id: string, iso: string): TimelineRow => ({
+  id,
+  iso,
+  date: formatGutterDate(iso),
+  dateNote: "",
+  dot: "filled",
+  title_en: id,
+  metaLine: "",
+  chip: null,
+  state: "plain",
+  estimated: false,
+  consular: false,
+  done: false,
+});
+
+describe("the rail measures time", () => {
+  it("gives adjacent days no extra space, so a cluster stays a cluster", () => {
+    expect(railGapPx(0)).toBe(0);
+    expect(railGapPx(1)).toBe(0);
+  });
+
+  it("keeps a week, a month and a quarter visibly different", () => {
+    expect(railGapPx(7)).toBe(16);
+    expect(railGapPx(30)).toBe(45);
+    expect(railGapPx(90)).toBe(85);
+  });
+
+  it("caps the long tail rather than drawing a screen of empty paper", () => {
+    expect(railGapPx(365)).toBe(RAIL_GAP_MAX_PX);
+    expect(railGapPx(4000)).toBe(RAIL_GAP_MAX_PX);
+  });
+
+  it("never pulls a row upward, whatever it is handed", () => {
+    expect(railGapPx(-10)).toBe(0);
+    expect(railGapPx(Number.NaN)).toBe(0);
+  });
+
+  it("is monotonic, so a longer wait is never drawn closer", () => {
+    // The control for this section (rule 16). Several assertions above would be
+    // satisfied by an implementation that returned a constant, or one that had
+    // lost its curve; neither can satisfy this one AND the cluster case.
+    let prev = -1;
+    for (const days of [0, 1, 2, 5, 10, 20, 40, 80, 160, 320, 640]) {
+      const px = railGapPx(days);
+      expect(px, `days=${days}`).toBeGreaterThanOrEqual(prev);
+      prev = px;
+    }
+    expect(railGapPx(2)).toBeGreaterThan(railGapPx(1));
+    expect(railGapPx(90)).toBeGreaterThan(railGapPx(30));
+  });
+
+  it("labels only the gaps big enough to need one", () => {
+    expect(gapLabelFor(0)).toBeNull();
+    expect(gapLabelFor(27)).toBeNull();
+    expect(gapLabelFor(28)).toBe("4 weeks");
+  });
+
+  it("turns from weeks to months at 60 days, and has no unreachable singular", () => {
+    expect(gapLabelFor(59)).toBe("8 weeks");
+    expect(gapLabelFor(60)).toBe("2 months");
+    // There is deliberately no "1 month" branch: the weeks arm covers every
+    // interval below 60 days. If this starts failing the thresholds have moved
+    // and the wording needs a singular form again.
+    const labels = Array.from({ length: 400 }, (_, d) => gapLabelFor(d));
+    expect(labels).not.toContain("1 month");
+    expect(labels).not.toContain("1 months");
+  });
+
+  it("says the number the cap hides", () => {
+    // The eleven-month wait for the newborn's passport draws AT the cap, so the
+    // label is the only thing left carrying the real interval.
+    expect(railGapPx(335)).toBe(RAIL_GAP_MAX_PX);
+    expect(gapLabelFor(335)).toBe("11 months");
+  });
+
+  it("measures each row from the one above it, and the first from nothing", () => {
+    const rows = withRailGaps([
+      railRow("a", "2026-10-01"),
+      railRow("b", "2026-10-02"),
+      railRow("c", "2026-10-31"),
+    ]);
+    expect(rows[0].gap).toBeUndefined();
+    expect(rows[1].gap).toEqual({ px: railGapPx(1), label: null });
+    expect(rows[2].gap).toEqual({ px: railGapPx(29), label: "4 weeks" });
+  });
+
+  it("survives the degenerate lists", () => {
+    expect(withRailGaps([])).toEqual([]);
+    expect(withRailGaps([railRow("a", "2026-10-01")])[0].gap).toBeUndefined();
+  });
+
+  it("does not mutate the rows it was given", () => {
+    const rows = [railRow("a", "2026-10-01"), railRow("b", "2026-12-01")];
+    withRailGaps(rows);
+    expect(rows[1].gap).toBeUndefined();
+  });
+
+  it("puts gaps on both rails of a real timeline and none on the do-next card", () => {
+    const view = toView(TimelineResponse.parse(buildTimeline(PROFILE, { today: TODAY })), PROFILE);
+    for (const rail of [view.before, view.after]) {
+      if (rail.length === 0) continue;
+      expect(rail[0].gap).toBeUndefined();
+      for (const row of rail.slice(1)) expect(row.gap, row.id).toBeDefined();
+    }
+    // The card is a card, not a rail: a gap there would space three actions
+    // apart by how far apart their deadlines happen to be.
+    for (const row of view.doNext) expect(row.gap, row.id).toBeUndefined();
+  });
+
+  it("measures the two rails separately, not across the today band", () => {
+    const view = toView(TimelineResponse.parse(buildTimeline(PROFILE, { today: TODAY })), PROFILE);
+    // If `after` were measured from the last row of `before`, its first row
+    // would carry a gap - putting that distance on the wrong side of the band.
+    expect(view.after[0]?.gap).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Whether the reader can act on this yet — added 2026-11-24
+// ---------------------------------------------------------------------------
+//
+// A human looked at the running timeline and asked why two rows were in boxes.
+// The answer was `.item.current`, which means "the window is open" — a fact
+// carried ONLY by a border, against design rule 1 (nothing on screen without
+// provenance). Nothing in this suite noticed when the line changed, either:
+// every row's metadata line was rewritten and 1065 tests stayed green.
+
+/** The profile from that screenshot: week 14, two rows sharing 12 Apr 2027. */
+const SCREENSHOT: IntakeProfile = { ...PROFILE, due_date: "2027-05-31" };
+const SCREENSHOT_TODAY = "2026-11-24";
+
+const lineFor = (id: string, profile = SCREENSHOT, today = SCREENSHOT_TODAY) => {
+  const t = buildTimeline(profile, { today });
+  const item = t.items.find((i) => i.id === id);
+  expect(item, `${id} is not on this timeline`).toBeTruthy();
+  return { line: metaLineFor(item!, t.as_of, "hessen"), iso: keyDate(item!) };
+};
+
+describe("the metadata line says whether the window is open", () => {
+  it("distinguishes two rows that share a deadline but not a window", () => {
+    // The exact pair that prompted the question. Same day in the gutter; one is
+    // boxed and one is not, and until now nothing said why.
+    const mutterschutz = lineFor("mutterschutz_notify_employer");
+    const elternzeit = lineFor("elternzeit_notify_employer");
+
+    expect(mutterschutz.iso, "the pair no longer shares a date").toBe(elternzeit.iso);
+    expect(mutterschutz.line).toContain("Open now");
+    expect(elternzeit.line).toContain("Opens 8 Feb 2027");
+    // The control: if the label ever stops depending on the window, these two
+    // lines become identical again and the screen goes back to explaining
+    // nothing. Asserting them separately above would not catch that.
+    expect(mutterschutz.line).not.toBe(elternzeit.line);
+  });
+
+  it("names the year when the window opens in another one, and omits it otherwise", () => {
+    expect(lineFor("elternzeit_notify_employer").line).toContain("Opens 8 Feb 2027");
+    // Same item, read from inside 2027: the year is the gutter's convention and
+    // would be noise on a date three weeks away.
+    const sameYear = lineFor("elternzeit_notify_employer", SCREENSHOT, "2027-01-10");
+    expect(sameYear.line).toContain("Opens 8 Feb");
+    expect(sameYear.line).not.toContain("2027");
+  });
+
+  it("says Open now on an item whose deadline is still far off", () => {
+    expect(lineFor("hebamme_search_start").line).toContain("Open now");
+  });
+
+  it("names no window date for an estimated item, because that date is an estimate too", () => {
+    // Provenance control. A birth-anchored window is computed from the due date
+    // until the birth is recorded, so `Opens 1 Jun` would assert a precision we
+    // do not have. `counted from the birth` already says it cannot be open.
+    const kindergeld = lineFor("kindergeld_application");
+    expect(kindergeld.line).toContain("Estimated");
+    expect(kindergeld.line).toContain("counted from the birth");
+    expect(kindergeld.line).not.toContain("Opens");
+  });
+
+  it("stays silent on an overdue item, because the red chip carries it", () => {
+    // "Open now" beside "was due 3 days ago" would soften a deadline, which §7
+    // forbids. Measured against the fixture where these are genuinely overdue.
+    const overdue = lineFor("mutterschutz_notify_employer", PROFILE, TODAY);
+    expect(overdue.line).not.toContain("Open now");
+    expect(overdue.line).not.toContain("Opens");
   });
 });

@@ -148,11 +148,35 @@ Mobile-first at 380px, single column, one max-width of 560px on larger screens �
 
 The 56px date gutter with tabular figures is the single structural decision that makes this feel like a deadline instrument rather than a task list. Dates sit in their own column and align; the eye scans one axis. The rail is a 1px `--rule` line with a filled dot for confirmed dates and a hollow dot for estimated ones.
 
-The today band is the only full-bleed element and the only place with a 2px rule. It is what a person looks for first when they open the app, and it answers "where am I" before they read a word.
+**Amended 2026-11-24 (ADR-089): the rail is a scale, not a list.** Vertical distance between two
+rows encodes the days between their dates — `clamp(0, 10·(√days − 1), 96)` px — so the cluster of
+deadlines around the birth compresses and the eleven months to the Indian passport reads as a long
+way down. A gap of 28 days or more carries the interval in words in the gutter (`4 months`), which
+is what keeps the cap honest: above 96px the distance stops growing, and the label says the number
+the compression hides. The root curve, not a straight multiple — a linear scale makes the long tail
+a hundred times the short one, which is true and unreadable.
+
+The rail is therefore **one continuous line**, drawn once by `.tl::before`. It was previously drawn
+per row, and `.row`'s 22px bottom padding broke it between every pair — invisible while every break
+was identical, and the reason the dots would otherwise float in a 96px gap with no rail between
+them.
+
+The today band is the only full-bleed element and the only place with a 2px rule. It is what a person looks for first when they open the app, and it answers "where am I" before they read a word. **It is pinned once the reader scrolls past it**
+(2026-11-24, ADR-089) — scrolled off the top it answered nothing, which is the one thing it exists
+to do.
 
 ## 5. Components
 
 **Item row.** Date in the gutter, dot on the rail, title, one metadata line. The metadata line is the whole trust mechanism compressed: `in 9 days · German track · estimated from your due date`. Consular items carry a 3px `--in` left border on the content block.
+
+**Amended 2026-11-24 (ADR-090): the metadata line leads with the window state.** `Open now`, or
+`Opens 8 Feb 2027` when it has not opened yet — the year only when it differs from the current one.
+Two rows can share a deadline and not share a window (the Mutterschutz and Elternzeit notices both
+fall on 12 Apr 2027, opening in October and February respectively), and until this the only thing
+distinguishing them was the `.item.current` border: a claim with no provenance, against rule 1.
+**Overdue says nothing** — the red chip carries it, and `Open now` beside *was due 3 days ago*
+would soften a deadline. **An estimated item names no window date** — that window is itself an
+estimate until the birth is recorded.
 
 **States.** Done: `--done` text, dot hollow, no strikethrough (a strikethrough on "Register the birth" reads badly), the metadata line reading `Marked done · …` and no chip. **Done means the reader marked it done, never that time has passed** — it is a profile fact, not a status the engine derives (ADR-072). An item whose deadline has passed without being marked is **overdue**, and shows the red chip; nothing greys itself with age. The control that sets it lives on the item page, never on a row. Current: `--surface` card with a 1px `--de` or `--in` border. Urgent: amber chip with the day count, at deadline − 14. Overdue: red chip reading "was due 3 days ago" — a number, never an exclamation mark. Estimated: hollow dot plus the word, and a dashed rather than solid left border.
 
@@ -177,6 +201,12 @@ Everywhere else the original rule stands unchanged. `/timeline`, `/item/[id]`, `
 `/share/[token]` have **one** transition: the birth-date diff on F2b, where the dates that changed
 animate from old value to new over 400ms. That interaction is the product proving it works, so it
 earns the motion budget. Nothing else moves.
+
+**`position: sticky` is layout, not motion.** Noted 2026-11-24 (ADR-089), and this is a pointer
+rather than a widening of the fence: the today band on `/timeline` is pinned, which involves no
+transition and no animation, and never starts on its own initiative — the same test this section
+already applies below. Nothing else on the instrument is pinned, and the no-route-transitions rule
+is untouched.
 
 **Control feedback is not motion.** Amended 2026-11-18. A button answering the pointer or the
 thumb that is on it — hover, pressed, focus — within 160ms is feedback, not decoration: it never

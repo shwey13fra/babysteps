@@ -58,6 +58,13 @@ export type TimelineRow = {
   metaLine: string;
   chip: Chip | null;
   state: RowState;
+  /**
+   * How far below the previous row on the SAME rail this row sits, and the
+   * interval that distance represents. Absent on the do-next card, which is a
+   * card and not a rail, and on the first row of a rail, which has nothing
+   * above it to be distant from.
+   */
+  gap?: RailGap;
   estimated: boolean;
   consular: boolean;
   /** The reader marked this done. A profile fact, not an engine status. ADR-072. */
@@ -107,11 +114,42 @@ export function dateNoteFor(item: TimelineItem, asOf: ISODate): string {
  * Every date says what it is counted from, which is rule 1 of the design system
  * — nothing on screen without provenance.
  */
-export function metaLineFor(item: TimelineItem, bundesland?: Bundesland): string {
+/**
+ * `Opens 8 Feb`, or `Opens 8 Feb 2027` when that is not the current year.
+ *
+ * The gutter's own convention (`dateNoteFor`), kept here deliberately: a bare
+ * `8 Feb` on a row sitting fourteen months out reads as the coming February.
+ */
+function opensLabel(windowOpen: ISODate, asOf: ISODate): string {
+  const short = formatGutterDate(windowOpen);
+  const year = windowOpen.slice(0, 4);
+  return `Opens ${year === asOf.slice(0, 4) ? short : `${short} ${year}`}`;
+}
+
+export function metaLineFor(item: TimelineItem, asOf: ISODate, bundesland?: Bundesland): string {
   const parts: string[] = [];
 
-  if (item.status === "past") parts.push("Window has opened — check if this is done");
-  else if (item.certainty === "estimated") parts.push("Estimated");
+  // WHETHER THE READER CAN ACT ON THIS YET. Added 2026-11-24, because two rows
+  // can share a deadline and not share a window: the Mutterschutz notice and
+  // the Elternzeit notice both fall on 12 Apr 2027, the first open since
+  // October and the second not until February. The only thing distinguishing
+  // them on screen was the `.item.current` border - a claim with no provenance,
+  // against design rule 1, and a human asked what the box meant.
+  if (item.status === "past") {
+    parts.push("Window has opened — check if this is done");
+  } else if (item.certainty === "estimated") {
+    // No date for a birth-anchored window: that window is itself an estimate,
+    // so naming a day for it would assert a precision we do not have. The
+    // `counted from the birth` clause below already says it cannot be open yet.
+    parts.push("Estimated");
+  } else if (item.status === "upcoming") {
+    parts.push(opensLabel(item.window_open, asOf));
+  } else if (item.status !== "overdue") {
+    // `current` and `urgent`. Overdue is deliberately silent: §5 gives it the
+    // red chip, and "Open now" beside "was due 3 days ago" would soften a
+    // deadline that the voice rules say must never be softened.
+    parts.push("Open now");
+  }
 
   parts.push(item.track === "consular" ? "Indian consulate" : "German offices");
   parts.push(item.anchor === "birth" ? "counted from the birth" : "counted from your due date");
@@ -195,7 +233,7 @@ export function toRow(
     // countdown chip (ADR-072): the reader has told us this step is finished,
     // and "falls on a Saturday" is the product arguing with them about a trip
     // they have already made.
-    metaLine: done ? doneMetaLine(item) : metaLineFor(item, bundesland),
+    metaLine: done ? doneMetaLine(item) : metaLineFor(item, asOf, bundesland),
     chip: done ? null : chipFor(item),
     state: done ? "done" : stateFor(item),
     estimated: item.certainty === "estimated",
@@ -224,6 +262,85 @@ function doneMetaLine(item: TimelineItem): string {
   parts.push(item.track === "consular" ? "Indian consulate" : "German offices");
   parts.push(item.anchor === "birth" ? "counted from the birth" : "counted from your due date");
   return parts.join(" · ");
+}
+
+// ---------------------------------------------------------------------------
+// The rail measures time (design pass 2026-11-24)
+// ---------------------------------------------------------------------------
+
+export type RailGap = {
+  /** Extra space above the row, in px. Additive to the row's own 22px. */
+  px: number;
+  /** The interval that space stands for, worded, or null when it is small. */
+  label: string | null;
+};
+
+/**
+ * Below this, two dates are close enough that the reader reads them as a
+ * cluster and a label would be noise on every row.
+ */
+const LABEL_FROM_DAYS = 28;
+
+/** Above this the curve is flat, so no gap can grow into a screen of paper. */
+export const RAIL_GAP_MAX_PX = 96;
+
+/** How many px of rail one gap earns. */
+const RAIL_GAP_K = 10;
+
+/**
+ * Distance on the page for distance in time.
+ *
+ * `sqrt` and not a straight multiple: a straight multiple makes the eleven
+ * months to the Indian passport a hundred times the three days between two
+ * pre-birth deadlines, which is true and unreadable. The root keeps the
+ * ORDERING of every gap while compressing the long tail, so a week, a month and
+ * a quarter are all visibly different (0, 16, 45, 85px) and a year is the cap.
+ *
+ * Returns 0 for same-day and consecutive-day items, so a cluster stays a
+ * cluster. Never negative: the rows are sorted by `iso` before this is called,
+ * but a caller that sorted differently gets 0 rather than a row pulled upward.
+ */
+export function railGapPx(days: number): number {
+  if (!Number.isFinite(days) || days <= 1) return 0;
+  const raw = RAIL_GAP_K * (Math.sqrt(days) - 1);
+  return Math.min(RAIL_GAP_MAX_PX, Math.round(raw));
+}
+
+/**
+ * The interval in words, for the gaps big enough to need one.
+ *
+ * This is what makes the cap honest. Above `RAIL_GAP_MAX_PX` the rail stops
+ * growing, so the distance alone would understate an eleven-month wait; the
+ * label says the number the compression hides. Whole weeks and months, never
+ * "about" and never "roughly" — the two dates either side are both on screen.
+ */
+export function gapLabelFor(days: number): string | null {
+  if (!Number.isFinite(days) || days < LABEL_FROM_DAYS) return null;
+  if (days < 60) {
+    const weeks = Math.round(days / 7);
+    return `${weeks} weeks`;
+  }
+  // No singular case, and that is not an oversight: the weeks branch above
+  // covers everything below 60 days, so this one cannot produce 1. A dead
+  // `months === 1 ? "1 month"` branch read as thoroughness while being
+  // unreachable. The boundary is pinned in the tests.
+  return `${Math.round(days / 30)} months`;
+}
+
+/**
+ * Attaches each row's distance from the one above it on the same rail.
+ *
+ * Per rail, not across the whole timeline: `before` and `after` are two lists
+ * with the today band between them, and measuring the first row of `after` from
+ * the last row of `before` would put that distance on the wrong side of the
+ * band.
+ */
+export function withRailGaps(rows: readonly TimelineRow[]): TimelineRow[] {
+  return rows.map((row, i) => {
+    if (i === 0) return row;
+    const days = diffDays(rows[i - 1].iso, row.iso);
+    return { ...row, gap: { px: railGapPx(days), label: gapLabelFor(days) } };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -326,8 +443,8 @@ export function toView(
       profileLine: `${profile.bundesland === "hessen" ? "Hessen" : "Berlin"} · ${tracks}`,
     },
     doNext,
-    before,
-    after,
+    before: withRailGaps(before),
+    after: withRailGaps(after),
     today: { date: formatGutterDate(asOf), week: pregnancyWeek(profile.due_date, asOf) },
   };
 }

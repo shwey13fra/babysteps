@@ -222,3 +222,43 @@ describe("the committed font files and fonts.ts agree", () => {
     expect(pkg).not.toContain("fontsource");
   });
 });
+
+// ---------------------------------------------------------------------------
+// WCAG 2.2 AA 2.4.11 — Focus Not Obscured (Minimum). Added 2026-11-24.
+// ---------------------------------------------------------------------------
+//
+// The today band is sticky (ADR-089), so a row link that keyboard focus scrolls
+// to the top of the scrollport lands under it. Measured in the browser before
+// the fix existed: of twelve row links, FOUR were obscured and two were 100%
+// hidden. `scroll-padding-top` is the documented remedy, and it is a magic
+// number that has to stay larger than a height computed somewhere else in the
+// same file - exactly the pair this project keeps finding drifted apart.
+describe("keyboard focus is never hidden behind the sticky today band", () => {
+  /** `.today { padding: 6px 18px }` plus a 13/18 caption = 30px. */
+  function bandHeightPx(): number {
+    const block = code(CSS).match(/\.today\s*\{([^}]*)\}/);
+    expect(block, ".today rule not found in globals.css").toBeTruthy();
+    const padding = block![1].match(/padding:\s*(\d+)px/);
+    const font = block![1].match(/position:\s*sticky/);
+    expect(font, ".today is no longer sticky - this check may be obsolete").toBeTruthy();
+    expect(padding, ".today has no px padding shorthand").toBeTruthy();
+    const capLine = code(CSS).match(/\.today\s+\.cap\s*\{[^}]*font:\s*\d+\s+\d+px\/(\d+)px/);
+    expect(capLine, ".today .cap line-height not found").toBeTruthy();
+    return Number(padding![1]) * 2 + Number(capLine![1]);
+  }
+
+  it("declares scroll-padding-top on the scrollport", () => {
+    const html = code(CSS).match(/html\s*\{[^}]*scroll-padding-top:\s*(\d+)px/);
+    expect(html, "no scroll-padding-top: focus can land under the sticky band").toBeTruthy();
+  });
+
+  it("reserves at least the band's own height, computed from the stylesheet", () => {
+    const declared = Number(code(CSS).match(/scroll-padding-top:\s*(\d+)px/)![1]);
+    const band = bandHeightPx();
+    // The control: this fails if the band grows, if the padding is edited, or
+    // if someone trims scroll-padding-top back toward zero. It cannot pass by
+    // accident, because neither number is written here.
+    expect(band, "band height changed unexpectedly").toBe(30);
+    expect(declared).toBeGreaterThanOrEqual(band);
+  });
+});

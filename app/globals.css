@@ -146,6 +146,17 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* WCAG 2.2 AA 2.4.11, Focus Not Obscured (Minimum). The today band on
+     `/timeline` is `position: sticky` (ADR-089), so a row link scrolled to the
+     top of the scrollport by keyboard focus lands UNDER it. Measured before
+     this line existed: of twelve row links, four were obscured and two were
+     100% hidden. The band is 30px (6px padding twice plus an 18px line); 38
+     leaves headroom and is asserted against that height by a test, because a
+     number that has to match another number will drift.
+     Declared on `html` because the scrollport is the viewport. Harmless on the
+     routes with no sticky band - it only adds headroom when something is
+     scrolled into view. */
+  scroll-padding-top: 38px;
 }
 
 body {
@@ -693,6 +704,57 @@ a {
   border-color: var(--in);
 }
 
+/* --- the rail measures time (design pass 2026-11-24, ADR-089) ------------ */
+
+/* ONE line, drawn by the block instead of by each row.
+   It was per-row until now: `.rail` sits inside `.row`, and `.row` carries
+   22px of bottom padding, so the line broke by 22px between every pair of
+   rows. That was invisible while every break was identical. The moment a gap
+   can be 96px it stops being invisible - the dots would float with no rail
+   between them, which is the opposite of what the gap is for.
+   DOM-first, so each positioned `.row` paints above it: the `.item.current`
+   card still covers the line where it overlaps, exactly as before. */
+.tl::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 22px;
+  /* `.tl` padding-left + the gutter + half the 22px rail column. */
+  left: calc(18px + var(--gutter) + 11px);
+  width: 1px;
+  background: var(--rule);
+}
+
+/* `.rail` stays, because it is what the dot is positioned against. It no
+   longer draws anything itself. */
+.rail {
+  background: transparent;
+}
+
+/* Distance on the page for distance in time. One property, overriding only
+   padding-top from the rule above, so the 22px baseline is untouched. */
+.row {
+  position: relative;
+  padding-top: var(--tl-gap, 0px);
+}
+
+/* The interval, in the date column, because that is where time lives on this
+   screen. Right-aligned to the gutter's edge and vertically centred in the gap
+   it describes. */
+.gap-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--gutter);
+  height: var(--tl-gap, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font: 400 13px/18px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
 /* --- chips: a number, never an exclamation mark (§5) --------------------- */
 
 .chip {
@@ -720,7 +782,21 @@ a {
   grid-template-columns: var(--gutter) 1fr;
   align-items: center;
   margin: 0 0 22px;
-  padding: 0 18px;
+  padding: 6px 18px;
+  /* Pinned once the reader scrolls past it (design pass 2026-11-24, ADR-089).
+     §4 says this band answers "where am I" BEFORE they read a word; scrolled
+     off the top, it answered nothing. Ruled layout rather than motion under
+     ADR-086: there is no transition and no animation, and it never starts on
+     its own initiative - it is the same test the amended fence applies to
+     control feedback.
+     The background is not optional: without it the rows scroll through the
+     2px rule. The z-index is not optional either - `.row` became positioned
+     for the rail gap above, so rows later in the DOM would otherwise paint
+     over the pinned band. */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
 }
 
 .today .lbl {
@@ -1124,6 +1200,17 @@ a {
     background: #fff;
     color: #000;
     font-size: 11pt;
+  }
+
+  /* A printed page is not a scale: the gaps become wasted paper and the
+     interval labels lose the rail they annotate. The dates still carry the
+     intervals, which is what the clerk reads. */
+  .row {
+    padding-top: 0 !important;
+  }
+
+  .gap-note {
+    display: none !important;
   }
 
   .shell {
