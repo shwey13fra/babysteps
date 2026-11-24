@@ -36,6 +36,21 @@ const PROFILE: IntakeProfile = {
 const ASOF = "2026-11-06";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+
+/**
+ * BOTH ends come from the clock, so the gap is fixed rather than the dates.
+ *
+ * The first version pinned PROFILE.due_date to 2026-11-15 and took the birth
+ * from the clock, because IntakeProfile refuses a birth_date in the future. On
+ * 2026-11-21 the clock walked past the due date: the early path stopped running
+ * and two tests went on asserting a sentence the code no longer produced. They
+ * failed three days later with "expected -3 to be greater than 0", which names
+ * the symptom and not the cause. Deriving both ends removes the crossing.
+ */
+const DAYS_EARLY = 9;
+const EARLY_BIRTH = daysAgo(6);
+const EARLY_PROFILE: IntakeProfile = { ...PROFILE, due_date: daysFromNow(DAYS_EARLY - 6) };
 
 function post(body: unknown, raw?: string): Request {
   return new Request("http://localhost/api/birth-preview", {
@@ -141,10 +156,10 @@ describe("the Mutterschutz note", () => {
 });
 
 describe("POST /api/birth-preview", () => {
-  const BIRTH = daysAgo(6);
+  const BIRTH = EARLY_BIRTH;
 
   it("returns a body the contract accepts", async () => {
-    const res = await POST(post({ profile: PROFILE, birth_date: BIRTH }));
+    const res = await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }));
     expect(res.status).toBe(200);
     expect(BirthPreviewResponse.safeParse(await res.json()).success).toBe(true);
   });
@@ -152,9 +167,9 @@ describe("POST /api/birth-preview", () => {
   it("returns exactly what computeDateChanges returns", async () => {
     // The seam must not transform the diff on the way through.
     const body = BirthPreviewResponse.parse(
-      await (await POST(post({ profile: PROFILE, birth_date: BIRTH }))).json(),
+      await (await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }))).json(),
     );
-    const direct = computeDateChanges(PROFILE, { ...PROFILE, birth_date: BIRTH });
+    const direct = computeDateChanges(EARLY_PROFILE, { ...EARLY_PROFILE, birth_date: BIRTH });
     expect(body.changes.map((c) => [c.id, c.from, c.to])).toEqual(
       direct.map((c) => [c.id, c.from, c.to]),
     );
@@ -162,38 +177,52 @@ describe("POST /api/birth-preview", () => {
 
   it("moves at least one date for a birth before the due date", async () => {
     const body = BirthPreviewResponse.parse(
-      await (await POST(post({ profile: PROFILE, birth_date: BIRTH }))).json(),
+      await (await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }))).json(),
     );
     expect(body.changes.length).toBeGreaterThan(0);
-    expect(body.days_early).toBeGreaterThan(0);
+    expect(body.days_early).toBe(DAYS_EARLY);
   });
 
   it("agrees with the timeline about where each moved date lands", async () => {
     // What the diff promises and what the timeline then shows must be the same
     // day, or the screen that proves the product works contradicts the next one.
     const body = BirthPreviewResponse.parse(
-      await (await POST(post({ profile: PROFILE, birth_date: BIRTH }))).json(),
+      await (await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }))).json(),
     );
-    const after = buildTimeline({ ...PROFILE, birth_date: BIRTH });
+    const after = buildTimeline({ ...EARLY_PROFILE, birth_date: BIRTH });
     const byId = new Map(after.items.map((i) => [i.id, keyDate(i)]));
     for (const change of body.changes) expect(byId.get(change.id)).toBe(change.to);
   });
 
   it("commits nothing: the profile it was given is unchanged", async () => {
-    const snapshot = JSON.stringify(PROFILE);
-    await POST(post({ profile: PROFILE, birth_date: BIRTH }));
-    expect(JSON.stringify(PROFILE)).toBe(snapshot);
+    const snapshot = JSON.stringify(EARLY_PROFILE);
+    await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }));
+    expect(JSON.stringify(EARLY_PROFILE)).toBe(snapshot);
+  });
+
+  // Rule 16 control. What broke above was not an assertion but a fixture whose
+  // premise expired, so this pins the other direction through the SAME seam: if
+  // the arrival sentence ever stopped distinguishing the two, or days_early lost
+  // its sign, the early test alone could still be made to pass. This one could
+  // not.
+  it("still reports a late birth as late, through the same seam", async () => {
+    const lateProfile: IntakeProfile = { ...EARLY_PROFILE, due_date: daysAgo(10) };
+    const body = BirthPreviewResponse.parse(
+      await (await POST(post({ profile: lateProfile, birth_date: daysAgo(3) }))).json(),
+    );
+    expect(body.days_early).toBe(-7);
+    expect(toDiffView(body).arrival).toBe("7 days late");
   });
 
   it("refuses a birth date in the future", async () => {
     const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-    const res = await POST(post({ profile: PROFILE, birth_date: future }));
+    const res = await POST(post({ profile: EARLY_PROFILE, birth_date: future }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("invalid_birth_date");
   });
 
   it("refuses a malformed birth date", async () => {
-    const res = await POST(post({ profile: PROFILE, birth_date: "09/11/2026" }));
+    const res = await POST(post({ profile: EARLY_PROFILE, birth_date: "09/11/2026" }));
     expect(res.status).toBe(400);
   });
 
@@ -208,7 +237,7 @@ describe("POST /api/birth-preview", () => {
   });
 
   it("never caches", async () => {
-    const res = await POST(post({ profile: PROFILE, birth_date: BIRTH }));
+    const res = await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }));
     expect(res.headers.get("Cache-Control") ?? "").toContain("no-store");
   });
 
@@ -220,14 +249,14 @@ describe("POST /api/birth-preview", () => {
 
 describe("toDiffView ties it together", () => {
   it("builds heading, rows and note from one response", async () => {
-    const BIRTH = daysAgo(6);
+    const BIRTH = EARLY_BIRTH;
     const body = BirthPreviewResponse.parse(
-      await (await POST(post({ profile: PROFILE, birth_date: BIRTH }))).json(),
+      await (await POST(post({ profile: EARLY_PROFILE, birth_date: BIRTH }))).json(),
     );
     const view = toDiffView(body);
     expect(view.rows.length).toBe(body.changes.length);
     expect(view.heading).toMatch(/date/);
-    expect(view.arrival).toContain("early");
+    expect(view.arrival).toBe(`${DAYS_EARLY} days early`);
     expect(view.note.text).toContain("MuSchG §3(2)");
   });
 });
