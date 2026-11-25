@@ -62,46 +62,122 @@ function tokensFromSection(heading: string, until: string): Array<{ token: strin
   return out;
 }
 
-/** The `:root` that carries the light scheme, and the one inside the dark query. */
-function cssBlock(scheme: "light" | "dark"): string {
-  if (scheme === "light") {
-    const at = CSS.indexOf(":root {");
-    return CSS.slice(at, CSS.indexOf("\n}", at));
-  }
-  const at = CSS.indexOf("@media (prefers-color-scheme: dark)");
-  if (at === -1) throw new Error("app/globals.css declares no dark colour scheme");
-  return CSS.slice(at, CSS.indexOf("\n  }", at));
+/** The one `:root`. ADR-092: there is no second scheme block to read. */
+function cssBlock(): string {
+  const at = CSS.indexOf(":root {");
+  return CSS.slice(at, CSS.indexOf("\n}", at));
 }
 
-const LIGHT_TOKENS = tokensFromSection("## 2. Colour", "## 2b.");
-const DARK_TOKENS = tokensFromSection("## 2b. Colour", "## 3. Type");
+const PALETTE_TOKENS = tokensFromSection("## 2. Colour", "## 2b.");
+// §2b stopped being a table on 2026-11-25 — it is now prose explaining why
+// there is no second scheme — so the brochure table is read between §2c and
+// §3. The terminator matters: when §2c was added on 2026-11-25 this parser
+// still ran to "## 3. Type" and swept the new tokens into the set it was
+// checking, which is the same failure its own comment warns about.
+const BROCHURE_TOKENS = tokensFromSection("## 2c. Colour", "## 3. Type");
+
+/** Every `--token: #hex` declaration in a block, as a map. */
+function declaredHexes(block: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const m of block.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})/g)) {
+    out.set(m[1], m[2].toLowerCase());
+  }
+  return out;
+}
 
 describe("design tokens come from design-system.md §2", () => {
-  it("finds both colour tables at all", () => {
-    // Guards the parser: if a table moves or its formatting changes, every
+  it("finds the colour table at all", () => {
+    // Guards the parser: if the table moves or its formatting changes, every
     // assertion below would vacuously pass on an empty list.
-    expect(LIGHT_TOKENS.length).toBe(20);
-    expect(DARK_TOKENS.length).toBe(20);
-    // And guards against both names resolving to the same block.
-    expect(LIGHT_TOKENS).not.toEqual(DARK_TOKENS);
+    expect(PALETTE_TOKENS.length).toBe(20);
   });
 
-  it("documents the same tokens in both schemes", () => {
-    // A token that exists in one scheme and not the other is a screen that is
-    // half-themed, which is the defect ADR-087 was written about.
-    expect(DARK_TOKENS.map((t) => t.token).sort()).toEqual(LIGHT_TOKENS.map((t) => t.token).sort());
-  });
-
-  it.each(LIGHT_TOKENS)("declares $token as $hex in the light scheme", ({ token, hex }) => {
-    const decl = cssBlock("light").match(new RegExp(`${token}\\s*:\\s*(#[0-9A-Fa-f]{6})`));
+  it.each(PALETTE_TOKENS)("declares $token as $hex", ({ token, hex }) => {
+    const decl = cssBlock().match(new RegExp(`${token}\\s*:\\s*(#[0-9A-Fa-f]{6})`));
     expect(decl, `${token} is not declared in :root`).not.toBeNull();
     expect(decl?.[1]?.toLowerCase()).toBe(hex.toLowerCase());
   });
 
-  it.each(DARK_TOKENS)("declares $token as $hex in the dark scheme", ({ token, hex }) => {
-    const decl = cssBlock("dark").match(new RegExp(`${token}\\s*:\\s*(#[0-9A-Fa-f]{6})`));
-    expect(decl, `${token} is not declared in the dark scheme`).not.toBeNull();
+  it("declares no second scheme, and §2b says so", () => {
+    // ADR-092. THIS REPLACES "documents the same tokens in both schemes",
+    // which had two tables to compare and now has one. The guard that test
+    // was really providing — that no screen ends up half-themed — is now
+    // provided by there being nothing to half-theme, and this is what keeps
+    // that true. A scheme that reappears without a table is how ADR-073
+    // happened.
+    expect(CSS).not.toMatch(/@media\s*\(prefers-color-scheme/);
+    expect(DESIGN).toMatch(/## 2b\. Colour — why there is no second scheme/);
+    expect(CSS).toMatch(/color-scheme:\s*dark\s*;/);
+  });
+
+  it("CONTROL: notices a scheme block coming back", () => {
+    const regressed = CSS.replace(
+      "@media (forced-colors: active)",
+      "@media (prefers-color-scheme: light)",
+    );
+    expect(regressed, "the mutation did not apply").not.toBe(CSS);
+    expect(regressed).toMatch(/@media\s*\(prefers-color-scheme/);
+  });
+
+  it("finds the brochure table, and it is the six tokens of §2c", () => {
+    // Same guard as above: a formatting change would otherwise make every
+    // assertion below pass over an empty list.
+    expect(BROCHURE_TOKENS.length).toBe(8);
+    expect(BROCHURE_TOKENS.map((t) => t.token).sort()).toEqual([
+      "--art-ink",
+      "--art-skin",
+      "--bloom-base",
+      "--bloom-glass",
+      "--bloom-glow",
+      "--bloom-haze",
+      "--bloom-rim",
+      "--cloth",
+    ]);
+  });
+
+  it.each(BROCHURE_TOKENS)("declares $token as $hex in :root", ({ token, hex }) => {
+    const decl = cssBlock().match(new RegExp(`${token}\\s*:\\s*(#[0-9A-Fa-f]{6})`));
+    expect(decl, `${token} is not declared in :root`).not.toBeNull();
     expect(decl?.[1]?.toLowerCase()).toBe(hex.toLowerCase());
+  });
+
+  it("keeps the brochure tokens out of the product's own table", () => {
+    // §2c is decoration and §2 is the palette, and the two must not blur:
+    // a --bloom-* that turned up in §2 would mean the bloom had leaked off
+    // the brochure onto the routes that carry dates.
+    const palette = PALETTE_TOKENS.map((t) => t.token);
+    const overlap = BROCHURE_TOKENS.map((t) => t.token).filter((t) => palette.includes(t));
+    expect(overlap).toEqual([]);
+  });
+
+  it("no longer restates the palette inside `.landing`", () => {
+    // ADR-092. `.landing` used to carry twenty hexes copied out of the dark
+    // block, and a test compared the two copies so the duplicate could not go
+    // stale. The product is now that ground, so the duplication is gone and
+    // the drift test went with it — a comparison with nothing to compare is a
+    // check that cannot fail, which CLAUDE.md rule 16 says is worse than no
+    // check. THIS is what replaces it: the restatement must stay gone, so
+    // nobody reintroduces an unwatched second copy.
+    const section = CSS.indexOf("Phase 7 stage H");
+    expect(section, "the landing section is missing").toBeGreaterThan(-1);
+    const at = CSS.indexOf("\n.landing {", section);
+    const landing = CSS.slice(at, CSS.indexOf("\n}", at));
+    const palette = new Set(PALETTE_TOKENS.map((t) => t.token));
+    const restated = [...declaredHexes(landing).keys()].filter((t) => palette.has(t));
+    expect(restated).toEqual([]);
+  });
+
+  it("CONTROL: notices a palette token restated there", () => {
+    const section = CSS.indexOf("Phase 7 stage H");
+    const at = CSS.indexOf("\n.landing {", section);
+    const landing = CSS.slice(at, CSS.indexOf("\n}", at));
+    const regressed = landing.replace(
+      "  position: relative;",
+      "  --ink: #ffffff;\n  position: relative;",
+    );
+    expect(regressed, "the mutation did not apply").not.toBe(landing);
+    const palette = new Set(PALETTE_TOKENS.map((t) => t.token));
+    expect([...declaredHexes(regressed).keys()].filter((t) => palette.has(t))).toEqual(["--ink"]);
   });
 
   it("sets the 56px date gutter and the 560px measure from §4", () => {

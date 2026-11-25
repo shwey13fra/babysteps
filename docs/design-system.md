@@ -20,72 +20,85 @@ Three rules follow, and everything below is downstream of them.
 
 ## 2. Colour
 
-Cool paper rather than cream — cream plus a teal accent is the current house style of every AI-assisted product, and for a German-administration subject the cooler ground is also just more accurate. Two track colours because the dual-track split is the product's differentiator and it has to be legible at a glance.
+One scheme, and it is this one (ADR-092, 2026-11-25). A deep violet ground, because `/` is a violet scene in every scheme (ADR-091) and a light product behind it meant the reader crossed from a dark hero into a pale grey form at the first tap. Two track colours, because the dual-track split is the product's differentiator and it has to be legible at a glance.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `--paper` | `#F4F7F7` | Page ground |
-| `--surface` | `#FFFFFF` | Cards, item rows |
-| `--ink` | `#15242B` | Primary text |
-| `--ink-2` | `#4C5F68` | Secondary text, explanations |
-| `--ink-3` | `#62747B` | Metadata, as-of dates, gutter labels |
-| `--rule` | `#DCE4E4` | Hairlines, the timeline rail, dividers |
-| `--de` | `#0B6B60` | German track |
-| `--de-soft` | `#E4EFED` | German track fills |
-| `--in` | `#4A3D8F` | Consular track |
-| `--in-soft` | `#EAE8F5` | Consular track fills |
-| `--warn` | `#8A5300` | Deadline within 14 days — text |
-| `--warn-soft` | `#FBF1DC` | Deadline chip ground |
-| `--stop` | `#96282A` | Overdue — text |
-| `--stop-soft` | `#FAEAE9` | Overdue chip ground |
-| `--done` | `#5C7077` | Completed items |
-| `--on-de` | `#FFFFFF` | The label on a `--de` fill — the primary button. Was hard-coded until 2026-11-18 (ADR-087) |
-| `--accent` | `#2D4EA8` | **The action colour, product-wide**: buttons, links, focus rings, selected states. Deliberately neither `--de` nor `--in` — those two are the tracks, and painting actions in either would make "belongs to the German office" and "is a button" the same colour. Measured 26° off the consular violet (hue 224 against 250) |
-| `--on-accent` | `#FFFFFF` | The label on an `--accent` fill |
-| `--skeleton` | `#EDF1F1` | The wait-state bars. Likewise |
-| `--art-far` | `#15242B` | The stork's far wing. The one illustration colour that cannot be a text token — see §2b |
+| `--paper` | `#0D062D` | Page ground. The same value as `--bloom-base`, so the brochure and the product stand on one floor |
+| `--surface` | `#18103C` | Cards, item rows |
+| `--ink` | `#ECE8F6` | Primary text |
+| `--ink-2` | `#B9B2D4` | Secondary text, explanations |
+| `--ink-3` | `#A5A0C4` | Metadata, as-of dates, gutter labels. 13px only |
+| `--rule` | `#2E2552` | Hairlines, the timeline rail, dividers |
+| `--de` | `#5CCBBA` | German track |
+| `--de-soft` | `#10332F` | German track fills |
+| `--in` | `#B0A4F2` | Consular track |
+| `--in-soft` | `#2C2070` | Consular track fills |
+| `--warn` | `#E3A74A` | Deadline within 14 days — text |
+| `--warn-soft` | `#2E2310` | Deadline chip ground |
+| `--stop` | `#F49490` | Overdue — text |
+| `--stop-soft` | `#331715` | Overdue chip ground |
+| `--done` | `#A29DC1` | Completed items |
+| `--on-de` | `#05221E` | The label on a `--de` fill — the primary button |
+| `--accent` | `#8AA6FF` | **The action colour, product-wide**: buttons, links, focus rings, selected states. Deliberately neither `--de` nor `--in` — those two are the tracks, and painting actions in either would make "belongs to the German office" and "is a button" the same colour. Measured 23° off the consular violet (226 against 249) |
+| `--on-accent` | `#0B1430` | The label on an `--accent` fill |
+| `--skeleton` | `#241B4A` | The wait-state bars |
+| `--art-far` | `#6B5BB5` | The stork's far wing. The one illustration colour that cannot be a text token — see §2c |
 
-Every text-on-fill pairing above clears WCAG AA at body size. This was a claim until 2026-11-12, when axe-core measured the rendered pages and found it false: `--ink-3` was `#7B8F96` at **3.13:1** and `--done` was `#93A6AB` at **2.35:1** against `--paper`, the only accessibility defect in the product across seven routes. Both were darkened to the values above, which hold the hue and clear 4.5:1 on `--paper` (4.53 and 4.83) and on `--surface` (4.88 and 5.20). See ADR-073. `--ink-3` is still restricted to 13px metadata and never used for anything a user must read to act; `--done` is now within one step of it, so **colour is no longer what distinguishes a done row** - the hollow dot and the dropped chip are (ADR-072). The amber and red are dark enough to read as text rather than as warning-light decoration, which is deliberate: this product should never look like it is flashing at a pregnant person.
+**The neutrals were re-grounded; the semantic hues were not.** `--de` is still the German teal, `--in` the consular violet, `--warn` amber, `--stop` red, `--accent` periwinkle. That is what keeps the differentiator alive on a violet page: a violet *ground* is not a violet *accent*, so `--in` still reads as "this belongs to the consulate" and `--accent` still sits 23° off it. The hue gap is more load-bearing here than it was on cool paper, and the test asserting it is now what stops a button reading as a track.
+
+**Measured, not claimed.** §2 carried the sentence "every pairing clears WCAG AA" for three weeks while it was false — `--ink-3` sat at 3.13:1 and `--done` at 2.35:1, found by axe-core on the rendered pages, not by reading (ADR-073). Every pairing above was computed before this table was written; the worst is **5.80:1** (`--accent` on `--in-soft`), against 5.91 for the dark set it replaces. `tests/ui/contrast.test.ts` recomputes all of them from the stylesheet and fails with the pairing and the number if any hex moves.
+
+`--ink-3` is restricted to 13px metadata and never used for anything a user must read to act. `--done` sits within one step of it, so **colour is no longer what distinguishes a done row** — the hollow dot and the dropped chip are (ADR-072). The amber and the red are lifted no further than everything else: this product must never look like it is flashing at a pregnant person, and that is more true in a dark room at four in the morning, which is when this screen will actually be read.
+
+One pairing to keep an eye on: `--in-soft` is now violet on a violet page, sitting at 1.31 against `--surface`, where the German chip is teal and obviously other. It carries less on its own than it used to — which is survivable only because of the rule below.
 
 Colour never carries meaning alone. The two tracks also differ by label and by a 3px left border; urgency also differs by a written phrase ("in 9 days").
 
-## 2b. Colour — dark
+## 2b. Colour — why there is no second scheme
 
-Added 2026-11-18 (ADR-087). Until then there was **no dark scheme at all**: no `prefers-color-scheme`
-rule anywhere in the product and no `color-scheme` declaration, so a phone set to dark rendered a
-page that had never been designed for it, with a white `#fff` hard-coded into the primary button.
+There was one. ADR-087 added a measured dark set on 2026-11-18, because until then a phone set to dark rendered a page nobody had designed — no `prefers-color-scheme` rule anywhere, and a white `#FFFFFF` hard-coded into the primary button. ADR-092 removed it on 2026-11-25.
 
-| Token | Hex | Note |
+Not because it was wrong. Because `/` became a deep violet scene in *every* scheme (ADR-091), so keeping a light product behind it meant the clash was permanent for anyone whose device asks for light. One ground, not two.
+
+**What it cost, stated rather than buried:** a reader whose device asks for light now gets the dark product anyway. That is a real user preference overridden, and it was chosen with the cost on the table.
+
+**What survives it:** §2's values *are* the dark set, re-grounded from cool-teal-black to violet, so none of ADR-087's measurement is thrown away. `--on-de` exists for the same reason it always did — `--de` is a light teal and white on it reads at about 1.4:1. `--art-far` is `#6B5BB5` and not `#15242B` because the stork's body is `#FFFFFF` and a near-black wing dissolves into it; that pairing is picture against picture and no contrast arithmetic reaches it.
+
+And ADR-073's lesson outlives both schemes. `tests/ui/foundation.test.ts` now fails if a `prefers-color-scheme` block reappears at all — because a second scheme that nothing measures is precisely how the original defect happened.
+
+## 2c. Colour — the brochure
+
+Added 2026-11-25 (ADR-091). A deep violet bloom with a frosted sheet on `/`, and on `/` only.
+
+**Scheme-independent.** These values are the same in a light room and a dark one, because `/` is the one screen whose job is *"this is for me"* rather than *"this is accurate"* — the same boundary ADR-086 drew for motion. Every other route still answers to §2 and §2b. `tests/ui/foundation.test.ts` asserts these are declared once in `:root` and **not** redeclared in the dark block, which is what scheme-independent means in code rather than in prose.
+
+| Token | Hex | Use |
 | --- | --- | --- |
-| `--paper` | `#0E1619` | Cool near-black. Not `#000`: pure black halates under light text, and it would lose the one thing the light scheme is built on — that the paper is cool rather than cream |
-| `--surface` | `#172227` | |
-| `--ink` | `#E6EDEF` | |
-| `--ink-2` | `#AEBFC6` | |
-| `--ink-3` | `#92A4AC` | Still restricted to 13px metadata |
-| `--rule` | `#2A383D` | |
-| `--de` | `#5CCBBA` | Lifted, not re-hued — still the German green at a glance |
-| `--de-soft` | `#12302C` | |
-| `--in` | `#B0A4F2` | Still the consular violet |
-| `--in-soft` | `#231F3D` | |
-| `--warn` | `#E3A74A` | |
-| `--warn-soft` | `#2E2310` | |
-| `--stop` | `#F49490` | |
-| `--stop-soft` | `#331715` | |
-| `--done` | `#8D9FA7` | Within one step of `--ink-3`, so colour still never marks a done row (ADR-072) |
-| `--on-de` | `#05221E` | New in both schemes. The label on a `--de` fill — the one pairing a dark set cannot inherit, because in dark `--de` is a light teal and white on it reads at about 1.4:1 |
-| `--accent` | `#8AA6FF` | Still 23° off the dark scheme's `--in` (226 against 249) |
-| `--on-accent` | `#0B1430` | |
-| `--skeleton` | `#1E2C31` | The wait-state bars. A hard-coded light grey is a bright flash in a dark room |
-| `--art-far` | `#6B5BB5` | The stork's far wing. The body is `#FFFFFF` in **both** schemes, so this must stay darker than white in both — `--ink` goes near-white here and the wing dissolves into the body at about 1.14:1. It must also separate from the dark violet sky, which rules out `--in-soft`. Found by looking at the rendered page; no contrast arithmetic would have caught it, because the pairing is picture against picture |
+| `--bloom-base` | `#0D062D` | The deep ground of the scene |
+| `--bloom-haze` | `#AA23DE` | The violet haze carrying the light across the top |
+| `--bloom-glow` | `#FF6FFF` | The soft light from the upper right. Kept where the sky is and the type is not |
+| `--bloom-glass` | `#7F70A7` | Tint of the frosted sheet |
+| `--bloom-rim` | `#F0D8FF` | The rim light along a glass edge |
+| `--cloth` | `#D7CCEF` | The stork's sling. It is `var(--cloth, var(--paper))` in the art, so only the brochure defines it and every other scheme keeps the `--paper` it had — on this ground `--paper` renders the sling as a dark cone rather than as cloth |
+| `--art-ink` | `#15242B` | Marks drawn **on** the white artwork: the stork's eye, the baby's eyes and mouth, the pen nib |
+| `--art-skin` | `#FBF1DC` | The baby's face |
 
-**These are measured, not claimed.** §2 above carried the sentence "every pairing clears WCAG AA"
-for three weeks while it was false. `tests/ui/contrast.test.ts` now computes all 21 pairings from
-the stylesheet itself, in both schemes, and fails with the pairing and the number if any hex moves.
-The worst pairing in dark is **5.91:1**; in light it is **4.53:1**.
+**Marks on artwork are not text, and must not use text tokens.** The stork's body and head are `#FFFFFF` in *every* scheme, so anything drawn on top of them needs a colour that is dark in every scheme. The eye was `var(--ink)`, which inverts: near-black on white in §2, and near-**white** on white here — 1.05:1, so the bird had no eye at all. The baby's face was `var(--warn-soft)`, a dark brown oval on a pale quilt. This is the same family as `--art-far` and carries the same warning §2b already records about it: the pairing is picture against picture, no contrast arithmetic reaches it, and it is found by looking at the rendered page.
 
-The amber and the red are lifted the same amount as everything else and no further. This product
-must never look like it is flashing at a pregnant person, and that is more true in a dark room at
-four in the morning, which is when this screen will actually be read.
+**The brochure runs the measured dark token set, in both schemes.** No new text colour is invented: `.landing` restates the §2b hexes, and the foundation test reads them back out of the dark block and compares, so the restatement cannot drift. `--bloom-base` is *darker* than dark `--paper` (relative luminance 0.0041 against 0.0075), so every pairing signed off in §2b holds here with more margin, not less. The single exception is `--art-far`, which must be `#6B5BB5` and not `#15242B`: on a near-black sky the far wing dissolves into the white body, and §2b already records that this pairing is picture against picture and that no arithmetic catches it.
+
+**The opacity floor is what makes the type on glass testable.** Frosted glass makes contrast *positional* — the ground under a card is wherever that card sits over the bloom, and no stylesheet test can see it. So the sheet is **dark** glass at `--glass-a: 0.94`, and **all landing type sits on the sheet**; nothing is allowed onto the raw bloom, where `--ink` reads 1.98:1. That leaves two bounding grounds, both single hexes, both computed in `tests/ui/contrast.test.ts` from the tokens and the alpha:
+
+| Pairing | Glass over `--bloom-base` — `rgb(51,41,82)` | Worst case, glass over `--bloom-glow` — `rgb(62,46,91)` |
+| --- | --- | --- |
+| `--ink` `#E6EDEF` | 11.19:1 | 10.15:1 |
+| `--ink-2` `#AEBFC6` | 6.99:1 | 6.34:1 |
+| `--ink-3` `#92A4AC` | 5.13:1 | 4.65:1 |
+
+These are computed, not claimed — §2 carried a false AA sentence for three weeks (ADR-073). The floor was `0.88` in the first prototype pass, which put `--ink-3` at **3.40:1**, under AA, and `--ink-2` at 4.62. Dropping the alpha below the floor turns the contrast test red.
+
+**Nothing here moves.** The bloom, the glass, the rim and the grain are layered gradients, a `backdrop-filter`, an inset `box-shadow` and one inline-SVG `feTurbulence`. That is deliberate and not incidental: ADR-086's fence is enforced by inspecting animated CSS selectors, so a JavaScript-driven effect would walk straight past it. See ADR-091.
 
 ## 3. Type
 

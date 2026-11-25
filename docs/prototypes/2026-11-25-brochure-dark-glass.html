@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BabySteps — the brochure as dark glass (sample)</title>
+<!--
+  A SAMPLE, not the build. Nothing in app/ has been touched.
+
+  Plan: knowledge/plans/2026-11-25-brochure-dark-glass-plan.md
+  Proposal and the five collisions: docs/specs/2026-11-25-violet-glass-theme-proposal.md
+
+  Every shape here is copied from app/landing-art.tsx and every word from
+  lib/ui/landing.ts, so what is being judged is the LIGHT, not a redraw. The
+  frames are 380px, which design-system.md §4 names as the mobile-first width.
+
+  Fonts are self-hosted from app/fonts/ by relative path. CLAUDE.md: never fetch
+  a font from a Google domain — that applies to a prototype too.
+-->
+<style>
+  @font-face{font-family:"Plex";src:url("../../app/fonts/plex-sans-latin-400.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Plex";src:url("../../app/fonts/plex-sans-latin-500.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"Plex";src:url("../../app/fonts/plex-sans-latin-600.woff2") format("woff2");font-weight:600;font-display:swap}
+
+  /* ====================================================================
+     The prototype's own chrome. Not part of the proposal.
+     ==================================================================== */
+  *{box-sizing:border-box}
+  body{margin:0;background:#11161c;color:#e7edf1;
+    font:400 15px/1.55 "Plex",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:30px 24px 70px}
+  .wrap{max-width:1680px;margin:0 auto}
+  h1{font:600 26px/32px "Plex",system-ui;margin:0 0 8px;letter-spacing:-.01em}
+  .lede{color:#9fb0ba;margin:0 0 4px;max-width:70ch}
+  .lede b{color:#e7edf1;font-weight:500}
+  .row{display:flex;gap:26px;flex-wrap:wrap;margin-top:30px;align-items:flex-start}
+  .col{width:380px}
+  .cap{font:500 13px/18px "Plex",system-ui;margin:0 0 3px;color:#e7edf1}
+  .cap i{font-style:normal;color:#8b9aa5;font-weight:400}
+  .note{font:400 12px/17px "Plex",system-ui;color:#8b9aa5;margin:10px 0 0}
+  .phone{width:380px;height:724px;overflow:hidden;border-radius:18px;
+    box-shadow:0 18px 50px -20px #000,0 0 0 1px #2b353e;position:relative;margin-bottom:9px}
+  .measure{margin-top:34px;border-top:1px solid #243039;padding-top:18px;max-width:94ch}
+  .measure h2{font:600 15px/20px "Plex",system-ui;margin:0 0 10px}
+  table{border-collapse:collapse;font:400 13px/18px "Plex",system-ui}
+  td,th{text-align:left;padding:4px 20px 4px 0;border-bottom:1px solid #1e272f}
+  th{color:#8b9aa5;font-weight:500}
+  td b{font-weight:600;color:#8fe0c8}
+  .warnbox{margin-top:16px;padding:12px 14px;border-left:3px solid #e3a74a;background:#1b1a14;
+    color:#d9cdb4;font:400 13px/19px "Plex",system-ui;max-width:86ch}
+
+  /* ====================================================================
+     THE PROPOSAL STARTS HERE
+     ==================================================================== */
+
+  /* §2c — the brochure. Scheme-independent: `/` is the same scene in a light
+     room and a dark one, because it is the one screen whose job is "this is
+     for me" rather than "this is accurate". */
+  .scene{
+    --bloom-base:#0D062D;   /* deep ground, bottom and left of the frame */
+    --bloom-haze:#AA23DE;   /* saturated violet across the top */
+    --bloom-glow:#FF6FFF;   /* the soft light from the upper right */
+    --bloom-glass:#7F70A7;  /* tint of the frosted sheet */
+    --bloom-rim:#F0D8FF;    /* rim light along a glass edge */
+    /* The sling. It is `var(--paper)` in app/landing-art.tsx, which in this
+       scene is near-black and reads as a cone rather than as cloth — visible
+       in the first pass of this sample. In the build the fill becomes
+       `var(--cloth, var(--paper))`, so only the brochure defines it and every
+       other scheme is byte-identical. */
+    --cloth:#D7CCEF;
+    /* THE OPACITY FLOOR. What makes the type on the glass testable rather
+       than positional: at this alpha the brightest point the bloom can reach
+       still composites to a ground every dark text token clears AA on. */
+    --glass-a:0.94;
+
+    /* The brochure runs the measured DARK token set in both schemes. No new
+       text colour is invented: these are the hexes tests/ui/contrast.test.ts
+       already computes, and #0D062D is DARKER than dark --paper (#0E1619), so
+       each pairing holds with more margin than it was signed off with. */
+    --ink:#E6EDEF; --ink-2:#AEBFC6; --ink-3:#92A4AC;
+    --rule:#2A383D; --paper:#0E1619; --surface:#172227;
+    --de:#5CCBBA; --in:#B0A4F2; --in-soft:#231F3D;
+    --warn:#E3A74A; --warn-soft:#2E2310;
+    --accent:#8AA6FF; --on-accent:#0B1430;
+    /* The stork's far wing. #15242B (light) would dissolve into the white body
+       on a near-black sky — picture against picture, which no arithmetic
+       catches. design-system.md §2b warned about exactly this pairing. */
+    --art-far:#6B5BB5;
+    --sans:"Plex",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+
+  .landing{
+    position:relative;display:flex;flex-direction:column;justify-content:center;
+    min-height:100%;height:100%;overflow:hidden;
+    color:var(--ink);font:400 15px/1.55 var(--sans);
+    /* The bloom. Three layers over the deep ground: a soft light from the
+       upper right, the violet haze carrying it across the top, and the base.
+       Tempered against the reference — §1 of the design system: the interface
+       never flashes at a pregnant person, and that is more true at 4am. */
+    background:
+      radial-gradient(74% 42% at 88% -8%, rgb(255 111 255 / .20) 0%, rgb(255 111 255 / .09) 34%,
+        rgb(255 111 255 / .02) 64%, rgb(255 111 255 / 0) 100%),
+      radial-gradient(96% 52% at 76% -4%, rgb(170 35 222 / .26) 0%, rgb(170 35 222 / .11) 40%,
+        rgb(170 35 222 / .02) 72%, rgb(170 35 222 / 0) 100%),
+      linear-gradient(176deg, #150B38 0%, #110830 30%, var(--bloom-base) 70%, #090320 100%);
+  }
+  /* Grain. One inline SVG turbulence, no canvas and no JavaScript — so `/`
+     stays a Server Component and the CSP needs no widening (img-src already
+     carries `data:` for the .ics blob). */
+  .landing::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.19;
+    mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:160px 160px;
+  }
+
+  /* --- the sky ----------------------------------------------------------- */
+  .l-sky{position:relative;flex:0 0 auto;height:min(340px,46svh);overflow:hidden}
+  .scene[data-screen="boundary"] .l-sky{flex:0 0 104px;height:104px}
+  .scene[data-screen="boundary"] .l-stage{display:none}
+  .l-stage{position:absolute;inset:0;width:380px;max-width:100%;margin-inline:auto}
+  .l-bird{position:absolute;left:0;top:56px;width:250px;height:156px;
+    transform:translate(620px,-70px)}
+  /* Mid-flight, for judging the art against the new sky. In the build this
+     frame only ever exists while the sequence is playing. */
+  .scene[data-frame="flight"] .l-bird{transform:translate(96px,2px)}
+  .scene[data-frame="flight"] .l-wing-near{transform:rotate(-14deg)}
+  .scene[data-frame="flight"] .l-wing-far{transform:rotate(9deg)}
+  .l-bird path,.l-bird circle{stroke-linejoin:round;stroke-linecap:round}
+  .l-wing-near,.l-wing-far{transform-box:fill-box;transform-origin:74% 70%}
+
+  /* --- the sheet, as frosted glass --------------------------------------- */
+  .l-sheet{
+    position:relative;z-index:2;margin:0 16px;padding:22px 22px 24px;text-align:center;
+    border-radius:22px;
+    /* Dark glass. The tint is a minority of the mix — the majority is the deep
+       ground — which is what holds the type's contrast wherever the sheet
+       happens to sit over the bloom. */
+    background:
+      radial-gradient(150% 120% at 86% -20%, rgb(255 228 250 / .07), rgb(255 228 250 / 0) 62%),
+      linear-gradient(158deg, rgb(127 112 167 / .20) 0%, rgb(127 112 167 / .07) 48%,
+        rgb(127 112 167 / .11) 100%),
+      rgb(13 6 45 / var(--glass-a));
+    -webkit-backdrop-filter:blur(26px) saturate(135%);
+    backdrop-filter:blur(26px) saturate(135%);
+    box-shadow:
+      /* rim light: brightest on the top edge, where the room is */
+      inset 0 1px 0 rgb(240 216 255 / .34),
+      inset 1px 0 0 rgb(240 216 255 / .10),
+      inset -1px 0 0 rgb(240 216 255 / .13),
+      inset 0 -1px 0 rgb(240 216 255 / .07),
+      0 24px 48px -22px rgb(6 0 22 / .75);
+  }
+  /* No backdrop-filter → a MORE opaque sheet. Contrast only goes up, so the
+     tested bound still holds. */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .l-sheet{background:
+      linear-gradient(158deg, rgb(127 112 167 / .26) 0%, rgb(127 112 167 / .10) 100%),
+      rgb(13 6 45 / .97)}
+  }
+  .l-wordmark,.l-heading,.l-body,.l-fine{text-align:center}
+  .l-wordmark{font:600 30px/36px var(--sans);letter-spacing:.012em;margin:0 0 8px;color:var(--ink)}
+  .l-heading{font:600 27px/32px var(--sans);letter-spacing:-.01em;margin:0 0 10px}
+  .scene[data-screen="promise"] .l-heading{font:400 17px/24px var(--sans);letter-spacing:0;
+    color:var(--ink-2);margin:0 0 18px}
+  .l-body{font:400 15px/24px var(--sans);color:var(--ink-2);margin:0 0 10px}
+  .btn-primary{font:500 15px/20px var(--sans);background:var(--accent);color:var(--on-accent);
+    border:0;border-radius:999px;padding:13px 22px;cursor:pointer;width:100%;min-height:48px;
+    display:block;text-align:center;text-decoration:none;margin-top:10px;
+    box-shadow:0 1px 2px rgb(6 0 22 / .5),0 0 0 0 rgb(138 166 255 / .4)}
+  .l-fine{font:400 13px/18px var(--sans);color:var(--ink-2);margin:12px 0 0}
+  .l-nav{display:flex;justify-content:center}
+  .l-dots{width:100%;max-width:190px;padding:20px 0 0;display:flex;gap:7px}
+  .l-dots i{flex:1;height:3px;border-radius:2px;background:var(--rule)}
+  .l-dots i.on{background:var(--accent)}
+  .l-skip{position:absolute;top:10px;right:10px;z-index:3;font:400 13px/18px var(--sans);
+    color:var(--ink-2);background:transparent;border:0;border-radius:8px;padding:13px 14px;
+    min-height:44px;cursor:pointer}
+
+  /* The footer. `.foot` is a sibling of <main> in the root layout, so it is the
+     ONE selector outside .landing in this change: a dark hero above a --paper
+     footer is the seam the landing CSS already argues against. In the build:
+     .shell:has(.landing) .foot */
+  .foot{position:relative;z-index:2;margin:0;padding:16px 20px 20px;
+    font:400 12px/17px var(--sans);color:var(--ink-3);text-align:left;
+    border-top:1px solid rgb(240 216 255 / .09)}
+  .foot a{color:var(--accent)}
+
+  /* ====================================================================
+     TODAY, for comparison. The shipped light scheme, unchanged.
+     ==================================================================== */
+  /* `.today .scene`, not `.today`: the token block below has to out-specify
+     `.scene`, which declares the whole brochure set on the same element. */
+  .today .scene{
+    --paper:#F4F7F7;--surface:#fff;--ink:#15242B;--ink-2:#4C5F68;--ink-3:#62747B;
+    --rule:#DCE4E4;--in:#4A3D8F;--in-soft:#EAE8F5;--warn:#8A5300;--warn-soft:#FBF1DC;
+    --accent:#2D4EA8;--on-accent:#fff;--art-far:#15242B;
+    --sans:"Plex",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  .today .landing{background:linear-gradient(180deg,var(--in-soft) 0%,var(--in-soft) 46%,var(--paper) 100%)}
+  .today .landing::after{display:none}
+  .today .l-sheet{margin:0;padding:4px 24px 24px;border-radius:0;background:none;
+    box-shadow:none;backdrop-filter:none}
+  .today .foot{color:var(--ink-3);border-top:1px solid var(--rule);background:var(--paper)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>The brochure as dark glass — sample</h1>
+  <p class="lede">A sample only: <b>nothing in <code>app/</code> has been touched.</b> Every shape is
+  copied from <code>app/landing-art.tsx</code> and every word from <code>lib/ui/landing.ts</code>, so
+  what you are judging is the light, not a redraw. Frames are 380px — the mobile-first width in
+  design-system.md §4.</p>
+  <p class="lede">The whole look is CSS: layered gradients, <code>backdrop-filter</code>, an inset
+  <code>box-shadow</code> for the rim, and one inline-SVG grain. <b>No JavaScript, no new
+  dependency, and nothing new that moves</b> — so the under-2s budget and ADR-086's fence are both
+  untouched.</p>
+
+  <div class="row">
+
+    <div class="col">
+      <p class="cap">1 · Screen one, rested <i>— what the sequence settles to, and what a returning visitor lands on</i></p>
+      <div class="phone">
+        <div class="scene" data-screen="promise" data-frame="rested" style="height:100%">
+          <div class="landing">
+            <div class="l-sky" aria-hidden="true">
+              <div class="l-stage">
+                <svg class="l-bird" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+                  <path d="M126 96 Q96 108 62 120" stroke="var(--warn)" stroke-width="5" fill="none"/>
+                  <path d="M128 103 Q98 117 66 130" stroke="var(--warn)" stroke-width="5" fill="none"/>
+                  <path class="l-wing-far" d="M160 70 Q142 26 96 22 Q128 50 138 88 Q150 92 160 70 Z" fill="var(--art-far)" stroke="var(--art-far)" stroke-width="9"/>
+                  <path d="M120 76 Q94 62 84 70 Q92 84 118 92 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+                  <path d="M116 82 Q126 56 168 52 Q206 50 222 64 Q224 80 206 90 Q174 106 142 102 Q120 98 116 82 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+                  <path d="M206 62 Q226 34 246 32 Q254 40 250 52 Q230 56 220 78 Q210 76 206 62 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="9"/>
+                  <circle cx="250" cy="40" r="13" fill="#FFFFFF"/>
+                  <circle cx="256" cy="36" r="2.2" fill="var(--ink)"/>
+                  <path d="M261 36 Q292 40 310 44 Q292 48 261 49 Z" fill="var(--warn)" stroke="var(--warn)" stroke-width="4"/>
+                  <path class="l-wing-near" d="M164 66 Q132 116 78 138 Q134 140 168 104 Q172 84 164 66 Z" fill="var(--in)" stroke="var(--in)" stroke-width="10"/>
+                </svg>
+              </div>
+            </div>
+            <div class="l-sheet">
+              <p class="l-wordmark">BabySteps</p>
+              <h1 class="l-heading">Every deadline. Both countries. In English. Sourced.</h1>
+              <button class="btn-primary" type="button">Next</button>
+              <p class="l-fine">No account, no e-mail. About two minutes.</p>
+              <div class="l-nav"><div class="l-dots"><i class="on"></i><i></i><i></i></div></div>
+            </div>
+            <footer class="foot">BabySteps is a navigator to official sources — not legal, tax or
+              medical advice. We explain the rules and show you where they come from; the decision in
+              your case always lies with the responsible authority. <a href="#">How this works</a> ·
+              <a href="#">Impressum</a> · <a href="#">Datenschutz</a></footer>
+          </div>
+        </div>
+      </div>
+      <p class="note">The sky is empty on purpose: <code>app/globals.css:1542</code> ends the stork
+      off-frame, so the rested sky has nothing in it. Today that empty band is pale violet. Here the
+      bloom is what carries it.</p>
+    </div>
+
+    <div class="col">
+      <p class="cap">2 · Screen one, mid-flight <i>— the existing art on the new sky</i></p>
+      <div class="phone">
+        <div class="scene" data-screen="promise" data-frame="flight" style="height:100%">
+          <div class="landing">
+            <button class="l-skip" type="button">Skip</button>
+            <div class="l-sky" aria-hidden="true">
+              <div class="l-stage">
+                <svg class="l-bird" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+                  <path d="M126 96 Q96 108 62 120" stroke="var(--warn)" stroke-width="5" fill="none"/>
+                  <path d="M128 103 Q98 117 66 130" stroke="var(--warn)" stroke-width="5" fill="none"/>
+                  <path class="l-wing-far" d="M160 70 Q142 26 96 22 Q128 50 138 88 Q150 92 160 70 Z" fill="var(--art-far)" stroke="var(--art-far)" stroke-width="9"/>
+                  <path d="M120 76 Q94 62 84 70 Q92 84 118 92 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+                  <path d="M116 82 Q126 56 168 52 Q206 50 222 64 Q224 80 206 90 Q174 106 142 102 Q120 98 116 82 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+                  <path d="M206 62 Q226 34 246 32 Q254 40 250 52 Q230 56 220 78 Q210 76 206 62 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="9"/>
+                  <circle cx="250" cy="40" r="13" fill="#FFFFFF"/>
+                  <circle cx="256" cy="36" r="2.2" fill="var(--ink)"/>
+                  <path d="M261 36 Q292 40 310 44 Q292 48 261 49 Z" fill="var(--warn)" stroke="var(--warn)" stroke-width="4"/>
+                  <path class="l-wing-near" d="M164 66 Q132 116 78 138 Q134 140 168 104 Q172 84 164 66 Z" fill="var(--in)" stroke="var(--in)" stroke-width="10"/>
+                  <g transform="translate(6,18)">
+                    <path d="M276 44 Q262 86 244 118 Q272 126 300 118 Q288 84 276 44 Z" fill="var(--cloth)" stroke="var(--cloth)" stroke-width="8"/>
+                    <path d="M276 44 Q266 86 252 118 Q258 120 262 119 Q272 84 276 44 Z" fill="#FFFFFF"/>
+                    <path d="M246 112 Q246 104 254 104 L272 104 Q280 104 280 112 L280 142 Q280 152 270 152 L256 152 Q246 152 246 142 Z" fill="var(--in)" stroke="var(--in)" stroke-width="6"/>
+                    <path d="M268 104 L286 104 Q294 104 294 112 L294 142 Q294 152 284 152 L268 152 Z" fill="var(--art-far)" stroke="var(--art-far)" stroke-width="6"/>
+                    <path d="M250 112 L290 112 Q294 112 294 116 Q294 120 290 120 L250 120 Q246 120 246 116 Q246 112 250 112 Z" fill="var(--in-soft)"/>
+                    <circle cx="270" cy="102" r="15" fill="var(--warn-soft)" stroke="var(--warn-soft)" stroke-width="3"/>
+                    <circle cx="264" cy="101" r="1.9" fill="var(--ink)"/>
+                    <circle cx="276" cy="101" r="1.9" fill="var(--ink)"/>
+                    <path d="M265 108 Q270 112 275 108" stroke="var(--ink)" stroke-width="1.8" fill="none"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="l-sheet">
+              <p class="l-wordmark">BabySteps</p>
+              <h1 class="l-heading">Every deadline. Both countries. In English. Sourced.</h1>
+              <button class="btn-primary" type="button">Next</button>
+              <p class="l-fine">No account, no e-mail. About two minutes.</p>
+              <div class="l-nav"><div class="l-dots"><i class="on"></i><i></i><i></i></div></div>
+            </div>
+            <footer class="foot">BabySteps is a navigator to official sources — not legal, tax or
+              medical advice. We explain the rules and show you where they come from; the decision in
+              your case always lies with the responsible authority. <a href="#">How this works</a> ·
+              <a href="#">Impressum</a> · <a href="#">Datenschutz</a></footer>
+          </div>
+        </div>
+      </div>
+      <p class="note">The far wing is <code>--art-far</code> at <code>#6B5BB5</code>;
+      <code>#15242B</code> would vanish into the white body here. The sling needed a fix the first
+      pass of this sample exposed: as <code>var(--paper)</code> it rendered near-black and read as a
+      cone, so it is <code>var(--cloth, var(--paper))</code> — one new brochure token, and every
+      other scheme byte-identical.</p>
+    </div>
+
+    <div class="col">
+      <p class="cap">3 · Screen two, the boundary <i>— sky collapses to a band, glass does the work</i></p>
+      <div class="phone">
+        <div class="scene" data-screen="boundary" data-frame="rested" style="height:100%">
+          <div class="landing">
+            <div class="l-sky" aria-hidden="true"><div class="l-stage"></div></div>
+            <div class="l-sheet">
+              <h1 class="l-heading">What it does not do</h1>
+              <p class="l-body">It does not fill in any form.</p>
+              <p class="l-body">It does not contact an office on your behalf.</p>
+              <p class="l-body">It does not tell you what you are entitled to, or how much.</p>
+              <p class="l-body">It gives you the rule, the date, and the office that decides — and
+                then you go to them.</p>
+              <button class="btn-primary" type="button">Next</button>
+              <div class="l-nav"><div class="l-dots"><i class="on"></i><i class="on"></i><i></i></div></div>
+            </div>
+            <footer class="foot">BabySteps is a navigator to official sources — not legal, tax or
+              medical advice. We explain the rules and show you where they come from; the decision in
+              your case always lies with the responsible authority. <a href="#">How this works</a> ·
+              <a href="#">Impressum</a> · <a href="#">Datenschutz</a></footer>
+          </div>
+        </div>
+      </div>
+      <p class="note">This is the screen that decides it. Four lines of plain refusal on dark
+      glass — the text that has to stay readable at 4am.</p>
+    </div>
+
+    <div class="col today">
+      <p class="cap">4 · Today, for comparison <i>— the shipped light scheme, unchanged</i></p>
+      <div class="phone">
+        <div class="scene" data-screen="promise" data-frame="rested" style="height:100%">
+          <div class="landing">
+            <div class="l-sky" aria-hidden="true"><div class="l-stage"></div></div>
+            <div class="l-sheet">
+              <p class="l-wordmark">BabySteps</p>
+              <h1 class="l-heading">Every deadline. Both countries. In English. Sourced.</h1>
+              <button class="btn-primary" type="button">Next</button>
+              <p class="l-fine">No account, no e-mail. About two minutes.</p>
+              <div class="l-nav"><div class="l-dots"><i class="on"></i><i></i><i></i></div></div>
+            </div>
+            <footer class="foot">BabySteps is a navigator to official sources — not legal, tax or
+              medical advice. We explain the rules and show you where they come from; the decision in
+              your case always lies with the responsible authority. <a href="#">How this works</a> ·
+              <a href="#">Impressum</a> · <a href="#">Datenschutz</a></footer>
+          </div>
+        </div>
+      </div>
+      <p class="note">Rested, so its sky is empty too. The comparison is the light, not the layout.</p>
+    </div>
+
+  </div>
+
+  <div class="measure">
+    <h2>Why the type on glass is testable, and not a guess</h2>
+    <p class="lede" style="margin-bottom:14px">The hazard with glassmorphism is that text contrast
+    becomes <i>positional</i> — it depends where the card sits over the bloom, so no stylesheet test
+    can see it. The fix is the opacity floor: at <code>--glass-a: 0.94</code> the sheet is dark
+    glass, so even the <b>worst case</b> — the full magenta glow directly behind the sheet —
+    composites to a single ground every dark text token clears AA on. Two bounding hexes, both
+    computable by the arithmetic already in <code>tests/ui/contrast.test.ts</code>.</p>
+    <table>
+      <tr><th>Pairing</th><th>Glass over the deep ground<br><i>rgb(51,41,82)</i></th><th>Worst case: glass over the full glow<br><i>rgb(62,46,91)</i></th><th>AA at its size</th></tr>
+      <tr><td><code>--ink</code> #E6EDEF — headings, wordmark</td><td><b>11.19:1</b></td><td><b>10.15:1</b></td><td>passes</td></tr>
+      <tr><td><code>--ink-2</code> #AEBFC6 — body, the promise, the fine print</td><td><b>6.99:1</b></td><td><b>6.34:1</b></td><td>passes</td></tr>
+      <tr><td><code>--ink-3</code> #92A4AC — 13px metadata only</td><td><b>5.13:1</b></td><td><b>4.65:1</b></td><td>passes</td></tr>
+      <tr><td><code>--on-accent</code> #0B1430 on <code>--accent</code> #8AA6FF — the CTA</td><td colspan="2"><b>7.76:1</b> (opaque fill, unaffected by the bloom)</td><td>passes</td></tr>
+      <tr><td>Text on the raw glow with <i>no</i> glass — why the floor exists</td><td colspan="2"><b>1.98:1</b></td><td style="color:#f49490">fails</td></tr>
+    </table>
+    <div class="warnbox"><b>The floor moved while this sample was being built, and that is the point
+    of building it.</b> The first pass used <code>--glass-a: 0.88</code> with a heavier violet tint,
+    on five ratios I had computed by hand. Computed properly, that stack put <code>--ink-3</code> at
+    <b>3.40:1</b> — under AA — and <code>--ink-2</code> at 4.62, a margin too thin to ship. The
+    numbers above are from the real composite at 0.94 and are what the table now states. If you
+    approve the look they become assertions in <code>tests/ui/contrast.test.ts</code>, composited
+    from the tokens and the documented alpha, with the CLAUDE.md rule 16 control: dropping
+    <code>--glass-a</code> below the floor must turn the test red.</div>
+  </div>
+
+  <div class="measure">
+    <h2>What this sample does not answer</h2>
+    <p class="lede">Three things that need the real build, and one that needs you:</p>
+    <table>
+      <tr><td>The stork in motion on the new sky</td><td>Frame 2 is a frozen pose. The clouds are
+        <code>#fff</code> and brighter against near-black than against pale violet — §1 says never
+        flash at a pregnant person, so it gets watched at speed.</td></tr>
+      <tr><td>The sling</td><td><code>var(--paper)</code> makes it dark cloth here. Judge it in
+        frame 2; if it reads as a hole rather than a bundle, it needs its own token.</td></tr>
+      <tr><td>Print and forced-colors</td><td>A near-black hero prints as a solid ink block. Both
+        get a fallback in the build, neither is in this sample.</td></tr>
+      <tr><td>Whether <code>/</code> being dark while the rest of the product is light reads as
+        intentional</td><td>That is the taste call, and it is yours. It is also the one thing a
+        prototype can actually answer.</td></tr>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

@@ -56,7 +56,12 @@ export function Stork() {
         strokeWidth="9"
       />
       <circle cx="250" cy="40" r="13" fill="#FFFFFF" />
-      <circle cx="256" cy="36" r="2.2" fill="var(--ink)" />
+      {/* The eye. `--art-ink`, NOT `--ink`: this mark sits on a head that is
+          #FFFFFF in every scheme, so it needs a colour that is dark in every
+          scheme. As `--ink` it inverted with the text set and went near-white
+          on white — 1.05:1, and the bird simply had no eye on the brochure.
+          §2c. The same applies to the baby's eyes and mouth below. */}
+      <circle cx="256" cy="36" r="2.6" fill="var(--art-ink)" />
       <path d="M261 36 Q292 40 310 44 Q292 48 261 49 Z" fill="var(--warn)" stroke="var(--warn)" strokeWidth="4" />
       {/* near wing, in front */}
       <path
@@ -70,10 +75,16 @@ export function Stork() {
           rest of the flight. */}
       <g className="l-carry" transform="translate(6,18)">
         <g className="l-sling">
+          {/* The cloth is `var(--cloth, var(--paper))`, not `var(--paper)`.
+              ADR-091: on the brochure's near-black bloom, --paper renders the
+              sling as a solid dark cone rather than as cloth — seen in
+              docs/prototypes/2026-11-25-brochure-dark-glass.html. Only
+              `.landing` defines --cloth, so the fallback keeps every other
+              scheme byte-identical to what it was. */}
           <path
             d="M276 44 Q262 86 244 118 Q272 126 300 118 Q288 84 276 44 Z"
-            fill="var(--paper)"
-            stroke="var(--paper)"
+            fill="var(--cloth, var(--paper))"
+            stroke="var(--cloth, var(--paper))"
             strokeWidth="8"
           />
           <path d="M276 44 Q266 86 252 118 Q258 120 262 119 Q272 84 276 44 Z" fill="#FFFFFF" />
@@ -117,10 +128,16 @@ function Eiderdown() {
            Q246 120 246 116 Q246 112 250 112 Z"
         fill="var(--in-soft)"
       />
-      <circle cx="270" cy="102" r="15" fill="var(--warn-soft)" stroke="var(--warn-soft)" strokeWidth="3" />
-      <circle cx="264" cy="101" r="1.9" fill="var(--ink)" />
-      <circle cx="276" cy="101" r="1.9" fill="var(--ink)" />
-      <path d="M265 108 Q270 112 275 108" stroke="var(--ink)" strokeWidth="1.8" fill="none" />
+      {/* The face is `--art-skin` and the OUTLINE is `--art-ink`, which is not
+          decoration. The head overlaps the quilt's top edge, and no light
+          colour separates from `--in` (#b0a4f2) by 3:1 — pure white reaches
+          only 2.22:1, because the quilt sits at mid luminance. So the fill
+          carries the face against the dark scene and the stroke carries it
+          against the quilt. §2c. */}
+      <circle cx="270" cy="102" r="15" fill="var(--art-skin)" stroke="var(--art-ink)" strokeWidth="2" />
+      <circle cx="264" cy="101" r="1.9" fill="var(--art-ink)" />
+      <circle cx="276" cy="101" r="1.9" fill="var(--art-ink)" />
+      <path d="M265 108 Q270 112 275 108" stroke="var(--art-ink)" strokeWidth="1.8" fill="none" />
     </>
   );
 }
@@ -213,7 +230,7 @@ const PAPERWORK_SHAPES = [
     <>
       <path d="M7 23 L19.5 6.5 Q21 4.5 23 6 Q25 7.5 23.5 9.5 L11 26 L5.5 27 Z" fill="#FFFFFF" />
       <path d="M19.5 6.5 Q21 4.5 23 6 Q25 7.5 23.5 9.5 L20.5 13.5 L16.5 10.5 Z" fill={a} />
-      <path d="M5.5 27 L11 26 L7 23 Z" fill="var(--ink)" />
+      <path d="M5.5 27 L11 26 L7 23 Z" fill="var(--art-ink)" />
     </>
   ),
 ] as const;

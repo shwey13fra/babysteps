@@ -15,26 +15,51 @@
    -------------------------------------------------------------------------- */
 
 :root {
-  --paper: #f4f7f7;
-  --surface: #ffffff;
-  --ink: #15242b;
-  --ink-2: #4c5f68;
-  --ink-3: #62747b;
-  --rule: #dce4e4;
-  --de: #0b6b60;
-  --de-soft: #e4efed;
-  --in: #4a3d8f;
-  --in-soft: #eae8f5;
-  --warn: #8a5300;
-  --warn-soft: #fbf1dc;
-  --stop: #96282a;
-  --stop-soft: #faeae9;
-  --done: #5c7077;
+  /* ONE SCHEME, AND IT IS THIS ONE. ADR-092, 2026-11-25.
+
+     There is no `prefers-color-scheme` block below this any more, and
+     tests/ui/foundation.test.ts fails if one comes back undocumented. The
+     brochure on `/` is a deep violet scene in every scheme (ADR-091), so a
+     light product behind it meant the reader crossed from a dark hero into a
+     pale grey form at the first tap. The fix is one ground, not two.
+
+     NEUTRALS ARE RE-GROUNDED, SEMANTIC HUES ARE NOT. --de is still the German
+     teal, --in still the consular violet, --warn amber, --stop red, --accent
+     periwinkle. That is deliberate and it is what keeps §2's differentiator
+     alive on a violet page: a violet GROUND is not a violet ACCENT, so --in
+     still reads as "this belongs to the consulate" and --accent still sits 23
+     degrees off it.
+
+     Measured, not asserted — the whole lesson of ADR-073. Every pairing was
+     computed before this block was written; the worst is 5.80:1, against the
+     5.91 of the dark set it replaces. */
+  --paper: #0d062d;
+  --surface: #18103c;
+  --ink: #ece8f6;
+  --ink-2: #b9b2d4;
+  --ink-3: #a5a0c4;
+  --rule: #2e2552;
+  --de: #5ccbba;
+  --de-soft: #10332f;
+  --in: #b0a4f2;
+  /* The consular chip ground. On a violet page this is violet on violet, where
+     the German chip is teal and obviously other — so it sits at 1.31 against
+     --surface and carries less on its own than it used to. §2 already requires
+     that colour never carry meaning alone: the 3px left border and the written
+     label do the work. Looked at on a real timeline row, not assumed. */
+  --in-soft: #2c2070;
+  --warn: #e3a74a;
+  --warn-soft: #2e2310;
+  --stop: #f49490;
+  --stop-soft: #331715;
+  /* ADR-072: --done sits within one step of --ink-3, so colour is NOT what
+     distinguishes a done row. The hollow dot and the dropped chip are. */
+  --done: #a29dc1;
 
   /* Text on a --de fill. Was a hard-coded #fff on .btn-primary, which is the
-     one pairing a dark set cannot simply invert: in dark mode --de is a light
-     teal and white on it reads at 1.4:1. ADR-087. */
-  --on-de: #ffffff;
+     one pairing a dark set cannot simply invert: --de is a light teal and
+     white on it reads at 1.4:1. ADR-087. */
+  --on-de: #05221e;
 
   /* THE ACTION COLOUR, product-wide: buttons, links, focus, selected states.
      Ruled 2026-11-18.
@@ -43,26 +68,80 @@
      and the CONSULAR TRACK, and design-system.md §2 calls that split the
      product's differentiator — painting actions in either one would make "this
      deadline belongs to the German office" and "this is a button" the same
-     colour. So the chrome gets its own hue, measured 26 degrees off the
-     consular violet (224 against 250) so the two never read as the same thing
-     on a timeline row that carries both. */
-  --accent: #2d4ea8;
-  --on-accent: #ffffff;
+     colour. So the chrome gets its own hue, measured 23 degrees off the
+     consular violet (226 against 249) so the two never read as the same thing
+     on a timeline row that carries both. That gap is MORE load-bearing on a
+     violet ground than it was on cool paper, so the test asserting it is now
+     the one keeping a button from reading as a track. */
+  --accent: #8aa6ff;
+  --on-accent: #0b1430;
   /* The wait-state bars. Not a semantic colour, but it was hard-coded, and a
      hard-coded light grey is a bright flash in a dark room. */
-  --skeleton: #edf1f1;
+  --skeleton: #241b4a;
   /* The stork's far wing, the one behind the body. The ONLY illustration
-     colour that cannot be a text token: the stork's body is #FFFFFF in both
-     schemes, so this has to stay darker than white in both, and --ink does not
-     (it is near-white in dark, where the wing then dissolves into the body at
-     about 1.14:1). Added 2026-11-18 with the dark scheme, not before. */
-  --art-far: #15242b;
+     colour that cannot be a text token: the stork's body is #FFFFFF, so this
+     has to stay darker than white, and --ink does not (it is near-white, and
+     the wing dissolves into the body at about 1.14:1). It also has to separate
+     from the violet sky behind it, which rules out --in-soft. */
+  --art-far: #6b5bb5;
+
+  /* ------------------------------------------------------------------------
+     §2c Colour — the brochure. ADR-091, 2026-11-25.
+
+     The deep violet scene on `/`. SCHEME-INDEPENDENT ON PURPOSE: these values
+     are the same in a light room and a dark one, because `/` is the one screen
+     whose job is "this is for me" rather than "this is accurate". Every other
+     route still answers to §2 and §2b.
+
+     Declared here rather than inside `.landing` so that §2c of the design
+     system has somewhere to point, and so tests/ui/foundation.test.ts can
+     check they are NOT redeclared in the dark block — which is what
+     "scheme-independent" means in code rather than in prose.
+     ------------------------------------------------------------------------ */
+  --bloom-base: #0d062d;
+  --bloom-haze: #aa23de;
+  --bloom-glow: #ff6fff;
+  --bloom-glass: #7f70a7;
+  --bloom-rim: #f0d8ff;
+  /* The sling in app/landing-art.tsx is `var(--cloth, var(--paper))`. Only the
+     brochure defines --cloth, so every other scheme keeps the --paper it had.
+     Without it the sling renders near-black on the bloom and reads as a cone
+     rather than as cloth — found in the prototype, not reasoned about. */
+  --cloth: #d7ccef;
+
+  /* MARKS DRAWN ON THE WHITE ARTWORK, as opposed to text drawn on the page.
+     The stork's body, head and the baby's quilt highlight are #FFFFFF in every
+     scheme, so anything marked on top of them needs a colour that is dark in
+     every scheme — and the text tokens are exactly the wrong thing, because
+     they invert. The stork's eye was `var(--ink)`: near-black on white in the
+     light scheme, and near-WHITE on white here, which is 1.05:1. The bird had
+     no eye. Same family as --art-far, and the same lesson as §2b records about
+     it: picture against picture, found by looking. */
+  --art-ink: #15242b;
+  /* The baby's face. It was `var(--warn-soft)`, whose dark-scheme value is
+     #2e2310 — a dark brown oval on a pale quilt. A face is a light shape. */
+  --art-skin: #fbf1dc;
+
+  /* THE OPACITY FLOOR of the frosted sheet, and the reason the type on it is
+     testable at all. Glass makes text contrast POSITIONAL: the ground under a
+     frosted card is wherever the card happens to sit over the bloom, and no
+     stylesheet test can see that. At this alpha the sheet is dark glass, so
+     even the worst case — the full --bloom-glow directly behind it — still
+     composites to a single ground every text token clears AA on.
+     tests/ui/contrast.test.ts computes both bounds from this number. It was
+     0.88 in the first prototype pass, which put --ink-3 at 3.40:1. */
+  --glass-a: 0.94;
 
   /* Tells the browser both schemes are real, so its own chrome — the date
      picker, scrollbars, form controls, the flash before first paint — follows
      the page instead of guessing. The date input on /intake and /birth is a UA
      widget we do not draw ourselves, so this is not cosmetic. */
-  color-scheme: light dark;
+  /* ONE scheme now (ADR-092), so this names it rather than offering both. It
+     is load-bearing and not cosmetic: the date input on /intake and /birth is
+     a UA widget we do not draw ourselves, and `light dark` left it painting a
+     white field with black text in the middle of a violet form. It also
+     governs scrollbars, form controls and the flash before first paint. */
+  color-scheme: dark;
 
   /* §4: the 56px date gutter is the one structural decision that makes the
      timeline read as a deadline instrument rather than a task list. */
@@ -79,64 +158,29 @@
 }
 
 /* --------------------------------------------------------------------------
-   §2b Colour — dark
+   §2b Colour — why there is no second scheme
    --------------------------------------------------------------------------
 
-   ADR-087. Added 2026-11-18, having not existed at all: there was no
-   prefers-color-scheme rule anywhere in the product, and no color-scheme
-   declaration, so a phone set to dark was rendering a page that had never been
-   designed for it.
+   There WAS one. ADR-087 added a measured dark set on 2026-11-18, because
+   until then a phone set to dark rendered a page nobody had designed. ADR-092
+   removes it on 2026-11-25, and the reason is not that it was wrong — it is
+   that `/` became a deep violet scene in every scheme (ADR-091), so a light
+   product behind it meant crossing from a dark hero into a pale grey form at
+   the first tap. One ground, not two.
 
-   NOT AN INVERSION. Every value below was chosen and then MEASURED, because
-   ADR-073 is what happens when a contrast claim is written down instead:
-   --ink-3 was asserted to clear AA and was at 3.13:1 for three weeks.
-   tests/ui/contrast.test.ts now computes all 21 pairings from the stylesheet
-   itself, in both schemes, so neither set can drift. The worst pairing here is
-   5.91:1; in light it is 4.53:1.
+   WHAT THE DELETED BLOCK COST, stated rather than quietly dropped: a reader
+   whose device asks for light now gets the dark product anyway. That is a real
+   loss of a user preference and it was chosen with the cost on the table.
 
-   The two track colours are lifted rather than re-hued, so --de is still the
-   German green and --in is still the consular violet at a glance. The amber and
-   the red are lifted the same way and no further: this product must never look
-   like it is flashing at a pregnant person, and that is MORE true in a dark
-   room at four in the morning, which is when this screen will actually be read.
-
-   The ground is a cool near-black rather than pure black. Pure black with light
-   text halates, and #000 would also drop the one thing the light scheme is
-   built on — that the paper is cool rather than cream.
+   WHAT SURVIVES IT. The §2 values above ARE the dark set, re-grounded from
+   cool-teal-black to violet, so none of ADR-087's measurement is thrown away.
+   And ADR-073's lesson outlives both: --ink-3 was ASSERTED to clear AA and sat
+   at 3.13:1 for three weeks. tests/ui/contrast.test.ts computes every pairing
+   from this stylesheet, and tests/ui/foundation.test.ts now also fails if a
+   `prefers-color-scheme` block reappears without a table in the design system
+   to describe it — because a second scheme that nothing measures is exactly
+   how the first defect happened.
    -------------------------------------------------------------------------- */
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0e1619;
-    --surface: #172227;
-    --ink: #e6edef;
-    --ink-2: #aebfc6;
-    --ink-3: #92a4ac;
-    --rule: #2a383d;
-    --de: #5ccbba;
-    --de-soft: #12302c;
-    --in: #b0a4f2;
-    --in-soft: #231f3d;
-    --warn: #e3a74a;
-    --warn-soft: #2e2310;
-    --stop: #f49490;
-    --stop-soft: #331715;
-    /* ADR-072 holds in both schemes: --done sits within one step of --ink-3, so
-       colour is NOT what distinguishes a done row. The hollow dot and the
-       dropped chip are. */
-    --done: #8d9fa7;
-    /* --de is now a light teal, so the primary button's label goes dark. */
-    --on-de: #05221e;
-    /* Still 23 degrees off the dark scheme's --in (226 against 249). */
-    --accent: #8aa6ff;
-    --on-accent: #0b1430;
-    --skeleton: #1e2c31;
-    /* Mid violet: it has to separate from the white body AND from the dark
-       violet sky behind it. --ink would vanish into the body, --in-soft into
-       the sky. */
-    --art-far: #6b5bb5;
-  }
-}
 
 *,
 *::before,
@@ -307,7 +351,10 @@ code,
   width: 100%;
   /* Was 44px, the accessibility floor. 48 is the floor plus room. */
   min-height: 48px;
-  box-shadow: 0 1px 2px rgb(21 36 43 / 8%);
+  /* A shadow is the ground seen through the thing above it, so it is tied to
+     the ground. This was rgb(21 36 43), the old cool-teal ink, which on a
+     violet page reads as a grey-green smudge rather than as depth. ADR-092. */
+  box-shadow: 0 1px 2px rgb(6 0 22 / 45%);
   transition:
     background-color 160ms ease-out,
     box-shadow 160ms ease-out,
@@ -391,7 +438,7 @@ code,
 @media (hover: hover) {
   .btn-primary:hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--ink));
-    box-shadow: 0 3px 10px rgb(21 36 43 / 14%);
+    box-shadow: 0 3px 10px rgb(6 0 22 / 55%);
     transform: translateY(-1px);
   }
 
@@ -1202,6 +1249,38 @@ a {
     font-size: 11pt;
   }
 
+  /* The brochure on paper. A near-black hero prints as a solid block of ink —
+     most of a cartridge for a page nobody asked to be dark. ADR-091. The
+     scene, its grain and the glass all drop out, and the type goes back to
+     black on white; the `body` rule above cannot do it alone, because the
+     bloom and the sheet paint their own backgrounds. */
+  .landing {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+
+  .landing::after,
+  .l-sky {
+    display: none !important;
+  }
+
+  .l-sheet {
+    background: #fff !important;
+    color: #000;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    margin: 0 !important;
+  }
+
+  .l-wordmark,
+  .l-heading,
+  .l-body,
+  .l-fine,
+  .shell:has(.landing) .foot,
+  .shell:has(.landing) .foot a {
+    color: #000 !important;
+  }
+
   /* A printed page is not a scale: the gaps become wasted paper and the
      interval labels lose the rail they annotate. The dates still carry the
      intervals, which is what the clerk reads. */
@@ -1415,6 +1494,19 @@ a {
   --t-dots-delay: 5640ms;
   --t-dots-dur: 480ms;
 
+  /* THE TOKEN RESTATEMENT THAT USED TO LIVE HERE IS GONE. ADR-092.
+
+     Until 2026-11-25 this block repeated the whole dark set, because the
+     brochure had to be dark inside a product that was light. The product is
+     now this ground, so there is nothing left to restate — `.landing` simply
+     inherits §2 like every other route. The foundation test that compared the
+     two copies went with it: a drift check over a duplication that no longer
+     exists is a check that cannot fail, and CLAUDE.md rule 16 says that is
+     worse than no check at all.
+
+     What the brochure still owns is §2c and the bloom below — the decoration,
+     not the palette. */
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1428,10 +1520,89 @@ a {
      all the free space pushed the wordmark to the floor and left a large empty
      violet area above it, which is only correct while the stork is in it. */
   justify-content: center;
+  /* DECLARED HERE, AND IT HAS TO BE. `body { color: var(--ink) }` resolves
+     --ink against BODY, where the root value still applies — overriding the
+     token on `.landing` does not re-resolve a property declared further up.
+     So every element that only INHERITS its colour (the wordmark, the heading
+     on screens two and three) was painting in the light scheme's near-black
+     --ink on the dark sheet. Measured on the rendered page: the wordmark was
+     invisible. The elements that name a token explicitly — .l-body, .l-fine —
+     were correct all along, which is what made it look like a partial bug
+     rather than a missing declaration. */
+  color: var(--ink);
   /* One continuous scene. The sky does not stop and a white panel start — the
-     violet resolves into the page ground, so the wordmark sits IN the picture
-     and the footer below it is not a seam. */
-  background: linear-gradient(180deg, var(--in-soft) 0%, var(--in-soft) 46%, var(--paper) 100%);
+     bloom resolves into its own deep ground, so the wordmark sits IN the
+     picture and the footer below it is not a seam.
+
+     THE BLOOM. Three layers: the soft light from the upper right, the violet
+     haze carrying it across the top, and the deep ground underneath. The
+     reference's own alphas were roughly twice these and covered most of the
+     frame; at that strength it read as a streaming overlay rather than as
+     something a tired person reads at four in the morning, which is §1 of the
+     design system and not a matter of taste. The glow is kept in the upper
+     right, where the sky is and the type is not. */
+  background:
+    radial-gradient(
+      74% 42% at 88% -8%,
+      rgb(255 111 255 / 20%) 0%,
+      rgb(255 111 255 / 9%) 34%,
+      rgb(255 111 255 / 2%) 64%,
+      rgb(255 111 255 / 0%) 100%
+    ),
+    radial-gradient(
+      96% 52% at 76% -4%,
+      rgb(170 35 222 / 26%) 0%,
+      rgb(170 35 222 / 11%) 40%,
+      rgb(170 35 222 / 2%) 72%,
+      rgb(170 35 222 / 0%) 100%
+    ),
+    linear-gradient(176deg, #150b38 0%, #110830 30%, var(--bloom-base) 70%, #090320 100%);
+}
+
+/* Grain. One inline SVG turbulence: no canvas and no JavaScript, so `/` stays
+   a Server Component and nothing is added to the client bundle. The CSP needs
+   no widening either — `img-src 'self' data: blob:` already carries `data:`
+   for the .ics download (next.config.ts).
+
+   NOT an animated layer. Nothing here moves, which is the whole reason this
+   change does not reopen ADR-086: the fence in tests/ui/landing.test.ts
+   inspects animated CSS selectors, and a JS-driven or canvas-driven effect
+   would walk straight past it. */
+.landing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0.19;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
+/* --------------------------------------------------------------------------
+   Two rules outside `.landing`, down from three.
+
+   The product's own ground is now this violet (ADR-092), so the colour
+   overrides these carried are gone — `.foot` and its links read §2 like every
+   other route does. What is left is purely about the BLOOM: the scene's
+   gradient ends darker than `--paper`, so the body behind the 560px column and
+   the strip under the footer have to meet it rather than step back up to the
+   page ground.
+
+   `:has()` rather than a class on the body, which keeps the whole change
+   inside the stylesheet. A browser without `:has()` support shows `--paper`
+   there instead of the bloom's floor — a seam of one shade, which is a
+   degradation and not a defect.
+   -------------------------------------------------------------------------- */
+
+body:has(.landing),
+.shell:has(.landing) {
+  background: #090320;
+}
+
+.shell:has(.landing) .foot {
+  border-top: 1px solid rgb(240 216 255 / 9%);
 }
 
 /* --- the sky ------------------------------------------------------------- */
@@ -1462,9 +1633,13 @@ a {
    `.l-stage`, so they paint under it — and they exist to give it something to
    fly against. When it goes, they go. The static rule is therefore opacity 0:
    an empty sky, which is exactly what the sequence ends on. */
+/* Translucent, not #fff. On the pale violet sky these were a soft shape; on
+   the bloom a solid white cloud is the brightest thing on the screen and it
+   drifts, which is §1's "never flashing at a pregnant person" read literally.
+   Seen on the rendered page, not reasoned about. ADR-091. */
 .l-cloud {
   position: absolute;
-  background: #fff;
+  background: rgb(255 255 255 / 20%);
   border-radius: 999px;
   opacity: 0;
 }
@@ -1472,7 +1647,7 @@ a {
 .l-cloud::before {
   content: "";
   position: absolute;
-  background: #fff;
+  background: rgb(255 255 255 / 20%);
   border-radius: 999px;
 }
 
@@ -1651,13 +1826,79 @@ a {
 
 .l-sheet {
   position: relative;
-  padding: 4px 24px 24px;
+  /* ------------------------------------------------------------------------
+     THE FROSTED SHEET. ADR-091.
+
+     Dark glass, not a light frost, and the difference is the whole safety
+     argument: --glass-a (0.94) keeps the ground under the type dark wherever
+     the sheet happens to sit over the bloom, so contrast stops being
+     positional and becomes two bounding hexes a test can compute.
+
+     ALL LANDING TYPE SITS ON THIS SHEET. Nothing is allowed onto the raw
+     bloom, because --ink on the bare glow is 1.98:1.
+     ------------------------------------------------------------------------ */
+  z-index: 2;
+  margin: 0 16px;
+  border-radius: 22px;
+  background:
+    radial-gradient(150% 120% at 86% -20%, rgb(255 228 250 / 7%), rgb(255 228 250 / 0%) 62%),
+    linear-gradient(
+      158deg,
+      rgb(127 112 167 / 20%) 0%,
+      rgb(127 112 167 / 7%) 48%,
+      rgb(127 112 167 / 11%) 100%
+    ),
+    rgb(13 6 45 / var(--glass-a));
+  backdrop-filter: blur(26px) saturate(135%);
+  /* Rim light: brightest along the top edge, where the room is. Four inset
+     hairlines rather than a border, so the radius stays clean and the sheet
+     keeps its full width. */
+  box-shadow:
+    inset 0 1px 0 rgb(240 216 255 / 34%),
+    inset 1px 0 0 rgb(240 216 255 / 10%),
+    inset -1px 0 0 rgb(240 216 255 / 13%),
+    inset 0 -1px 0 rgb(240 216 255 / 7%),
+    0 24px 48px -22px rgb(6 0 22 / 75%);
+  padding: 22px 22px 24px;
   /* Centred on the landing ONLY. design-system.md §3 sets left-aligned
      everywhere, and that still governs the timeline, the item pages and the
      answers — a date gutter cannot be centred. This is the brochure, it is one
      short line per row, and ADR-086's fence is what makes the exception
      containable: it stops at the CTA, like the motion and the warmth. */
   text-align: center;
+}
+
+/* No backdrop-filter — Firefox before 103, and anything with the feature
+   disabled. The fallback sheet is MORE opaque, never less: contrast only goes
+   up from the tested bound, so the floor still holds without a second set of
+   numbers to keep in step. */
+@supports not (backdrop-filter: blur(1px)) {
+  .l-sheet {
+    background:
+      linear-gradient(158deg, rgb(127 112 167 / 18%) 0%, rgb(127 112 167 / 8%) 100%),
+      rgb(13 6 45 / 97%);
+  }
+}
+
+/* Forced colours: the bloom, the glass and the grain are all decoration, and
+   decoration that survives a high-contrast mode is decoration in the way. The
+   scene flattens to the system's own pair and the type is whatever the user
+   asked for. */
+@media (forced-colors: active) {
+  .landing {
+    background: Canvas;
+  }
+
+  .landing::after {
+    display: none;
+  }
+
+  .l-sheet {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
 }
 
 /* AND THE CHILDREN HAVE TO BE NAMED, which is not obvious and was wrong for
