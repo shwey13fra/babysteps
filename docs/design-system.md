@@ -193,6 +193,30 @@ estimate until the birth is recorded.
 
 **States.** Done: `--done` text, dot hollow, no strikethrough (a strikethrough on "Register the birth" reads badly), the metadata line reading `Marked done · …` and no chip. **Done means the reader marked it done, never that time has passed** — it is a profile fact, not a status the engine derives (ADR-072). An item whose deadline has passed without being marked is **overdue**, and shows the red chip; nothing greys itself with age. The control that sets it lives on the item page, never on a row. Current: `--surface` card with a 1px `--de` or `--in` border. Urgent: amber chip with the day count, at deadline − 14. Overdue: red chip reading "was due 3 days ago" — a number, never an exclamation mark. Estimated: hollow dot plus the word, and a dashed rather than solid left border.
 
+**The rail's symbol grammar — and the one reading it does not survive.** Added 2026-11-30, after
+the target user read the timeline cold and got it backwards.
+
+| Mark | Code | Means |
+| --- | --- | --- |
+| Filled teal dot | `.dot` | German office · date **confirmed**, anchored to the due date |
+| Hollow dot, teal ring | `.dot.hollow` | German office · date **estimated**, counted from a birth that has not happened |
+| Filled violet dot | `.dot.consular` | Indian consulate · confirmed |
+| Hollow dot, violet ring | `.dot.consular.hollow` | Indian consulate · estimated |
+| Hollow dot, `--done` ring | `.dot.done` | **Done** — the reader ticked it, or the deadline is past |
+| 1px teal/violet card border | `.item.current` | The window is **open now**; you can act today |
+
+**`--de` (#5ccbba) carries three meanings at once:** which authority owns the step, whether its
+date is certain, and — as a border — whether it is actionable. On the violet ground it reads as
+green, and green on a checklist reads as *complete*. The legend explains only the first meaning:
+it names the two tracks and says nothing about fill, ring or border.
+
+**What that cost, recorded rather than reasoned about.** Shown `/timeline` for the first time, the
+reader took the filled dots for finished steps and asked how a step dated 19 Apr 2027 could already
+be done. The fill was saying "this date is certain". Nothing on the screen said so. **No contrast
+test can catch this** — every pairing passes AA; the failure is that two true statements share one
+colour. Unfixed as of this writing; the grammar is written down here first so any fix is measured
+against what the marks actually claim, not against what the stylesheet does.
+
 **Source chip.** `BEEG §7(1)` in Plex Mono, followed by `checked 12 Aug 2026` in `--ink-3`, the whole thing a link to the official page. Loud rather than quiet: your survey found a respondent who trusts only official sources, so the citation is not an afterthought to be revealed on tap, it is the reason the answer is believable. One chip per claim, inline at the end of the sentence it supports.
 
 **Answer card.** White surface, no border. Answer text, then the source chips, then a jurisdiction line (`This applies in Hessen`), then the short disclaimer. Deflection and refusal cards are visually distinct but not alarming: a `--rule` left border, `--ink-2` body, no colour. A medical deflection styled in red would make an anxious person feel they'd done something wrong.
