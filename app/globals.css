@@ -1947,6 +1947,59 @@ body:has(.landing),
   margin: 0 0 10px;
 }
 
+/* The boundary screen: two labelled lists, "It gives you" and "You and the
+   office do". Ruled 2026-12-01. Left-aligned (§3) under the centred heading,
+   no box and no border — spacing and one hairline do the grouping. Neutral
+   dots, never a red cross: the screen describes the product, it is not a
+   warning. Static; this block sits above the motion fence. */
+.landing .l-groups {
+  margin: 6px 0 8px;
+  text-align: left;
+}
+
+.landing .l-group + .l-group {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.landing .l-group-label {
+  font: 600 12px/16px var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 8px;
+}
+
+.landing .l-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.landing .l-list li {
+  position: relative;
+  padding-left: 18px;
+  font: 400 15px/22px var(--sans);
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+
+.landing .l-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.landing .l-group[data-group="1"] .l-list li::before {
+  background: var(--ink-3);
+}
+
 .landing .l-next {
   display: block;
   width: 100%;

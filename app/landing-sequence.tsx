@@ -189,6 +189,25 @@ export default function LandingSequence() {
           {current.heading}
         </h1>
 
+        {/* Two labelled lists that pair line by line. Always visible: this
+            screen exists to show the boundary, so nothing on it is hidden. */}
+        {current.groups ? (
+          <div className="l-groups">
+            {current.groups.map((g, i) => (
+              <div className="l-group" data-group={i} key={g.label}>
+                <p className="l-group-label" id={`l-group-${i}`}>
+                  {g.label}
+                </p>
+                <ul className="l-list" aria-labelledby={`l-group-${i}`}>
+                  {g.lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         {current.body.map((line) => (
           <p className="l-body" key={line}>
             {line}

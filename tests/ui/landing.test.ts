@@ -535,21 +535,88 @@ describe("three screens, and the handoff", () => {
     expect(LANDING_SCREENS.slice(0, -1).every((s) => s.href === null)).toBe(true);
   });
 
+  /** Screen 3's one line must still say both things only it says. */
+  const questionLineHolds = (body: readonly string[]) =>
+    body.length === 1 && /counts from it/.test(body[0]) && /moves when the baby arrives/.test(body[0]);
+
+  it("says in one line that every date counts from the due date and moves on arrival", () => {
+    // Trimmed 2026-12-01: the "seven questions" count lives on the button.
+    expect(questionLineHolds(LANDING_SCREENS[2].body)).toBe(true);
+  });
+
+  it("CONTROL: that check fails if the 'moves' half is dropped", () => {
+    expect(questionLineHolds(["Every date counts from it."])).toBe(false);
+  });
+
   it("keeps the action's name the same as the control it replaces", () => {
     // §7: an action keeps its name across screens. This is the wording the old
     // single-page landing used.
     expect(LANDING_SCREENS[2].forward).toBe("Answer the seven questions");
   });
 
-  it("states the boundary as three things it does not do", () => {
+  // Ruled 2026-12-01 (docs/specs/2026-12-01-boundary-screen-reframe.md): one
+  // heading framing two lists that pair line by line.
+  type Screen = (typeof LANDING_SCREENS)[number];
+
+  /**
+   * The boundary's shape: two groups of three, the product gives the office's
+   * name, and entitlement sits with the reader and the office — never with
+   * "It gives you" (rule 13).
+   */
+  const boundaryHolds = (s: Screen) => {
+    const [gives, leaves] = s.groups ?? [];
+    if (!gives || !leaves || (s.groups ?? []).length !== 2) return false;
+    return (
+      gives.label === "It gives you" &&
+      leaves.label === "You and the office do" &&
+      gives.lines.length === 3 &&
+      leaves.lines.length === 3 &&
+      gives.lines.some((l) => /office that decides/.test(l)) &&
+      leaves.lines.some((l) => /entitled/.test(l)) &&
+      !gives.lines.some((l) => /entitled/.test(l))
+    );
+  };
+
+  it("frames the boundary as what it gives and what stays with you and the office", () => {
     const boundary = LANDING_SCREENS[1];
-    expect(boundary.heading).toBe("What it does not do");
-    expect(boundary.body.filter((l) => l.startsWith("It does not"))).toHaveLength(3);
+    expect(boundary.heading).toBe("Where it stops");
+    expect(boundaryHolds(boundary)).toBe(true);
+    // Nothing hidden and nothing left over: the lists are the whole screen.
+    expect(boundary.body).toEqual([]);
+    expect(COMPONENT).not.toMatch(/<details/);
+  });
+
+  it("CONTROL: that check fails if a group is dropped", () => {
+    const b = LANDING_SCREENS[1];
+    expect(boundaryHolds({ ...b, groups: [b.groups![0]] })).toBe(false);
+  });
+
+  it("CONTROL: that check fails if entitlement moves to 'It gives you'", () => {
+    const b = LANDING_SCREENS[1];
+    const [gives, leaves] = b.groups!;
+    const moved = {
+      ...b,
+      groups: [
+        { ...gives, lines: [...gives.lines.slice(0, 2), "What you are entitled to"] },
+        leaves,
+      ],
+    };
+    expect(boundaryHolds(moved)).toBe(false);
+  });
+
+  it("CONTROL: the <details> matcher would catch a drop-down coming back", () => {
+    expect('<details className="l-disclosure">').toMatch(/<details/);
   });
 
   it("never dramatises and never soothes", () => {
     // §7: the interface never sounds relieved or worried on the user's behalf.
-    const words = LANDING_SCREENS.flatMap((s) => [s.heading, s.forward, s.fine ?? "", ...s.body]).join(" ");
+    const words = LANDING_SCREENS.flatMap((s) => [
+      s.heading,
+      s.forward,
+      s.fine ?? "",
+      ...s.body,
+      ...(s.groups ?? []).flatMap((g) => [g.label, ...g.lines]),
+    ]).join(" ");
     expect(words).not.toMatch(/!|\bdon't worry\b|\bURGENT\b|\beasy\b|\bsimply\b/i);
   });
 

@@ -76,7 +76,15 @@ export type LandingScreen = {
   id: ScreenId;
   /** The one heading on the screen. Rendered as <h1>; only one screen is mounted at a time. */
   heading: string;
-  /** Body paragraphs, in order. */
+  /**
+   * Labelled short lists, shown above `body`, always visible.
+   * Ruled 2026-12-01 (docs/specs/2026-12-01-boundary-screen-reframe.md): the
+   * boundary is two lists that pair line by line — what the product gives, and
+   * what stays with the reader and the office — under one heading that frames
+   * both. It replaced a drop-down that hid the screen's only content.
+   */
+  groups: readonly { label: string; lines: readonly string[] }[] | null;
+  /** Body paragraphs, in order. Always visible. */
   body: readonly string[];
   /** The forward control. §7: a button names its effect. */
   forward: string;
@@ -90,6 +98,7 @@ export const LANDING_SCREENS: readonly LandingScreen[] = [
   {
     id: "promise",
     heading: "Every deadline. Both countries. In English. Sourced.",
+    groups: null,
     body: [],
     forward: "Next",
     href: null,
@@ -97,13 +106,27 @@ export const LANDING_SCREENS: readonly LandingScreen[] = [
   },
   {
     id: "boundary",
-    heading: "What it does not do",
-    body: [
-      "It does not fill in any form.",
-      "It does not contact an office on your behalf.",
-      "It does not tell you what you are entitled to, or how much.",
-      "It gives you the rule, the date, and the office that decides — and then you go to them.",
+    heading: "Where it stops",
+    groups: [
+      {
+        label: "It gives you",
+        lines: [
+          "Every deadline, with its date",
+          "The rule behind it, with the official source",
+          "The office that decides",
+        ],
+      },
+      {
+        // Rule 13: entitlement is the office's to decide, never this product's.
+        label: "You and the office do",
+        lines: [
+          "Fill in and send the forms",
+          "Contact the office",
+          "Decide what you are entitled to, and how much",
+        ],
+      },
     ],
+    body: [],
     forward: "Next",
     href: null,
     fine: null,
@@ -111,10 +134,11 @@ export const LANDING_SCREENS: readonly LandingScreen[] = [
   {
     id: "question",
     heading: "When is the baby due?",
-    body: [
-      "That is the first of seven questions. Every date is counted from it.",
-      "When the baby arrives you tell us the real date, and the dates move with it.",
-    ],
+    groups: null,
+    // Trimmed 2026-12-01 (docs/specs/2026-12-01-question-screen-trim.md): the
+    // "seven questions" count is on the button below, so this line keeps only
+    // what nothing else says — the date drives everything, and it is not final.
+    body: ["Every date counts from it, and moves when the baby arrives."],
     // Same words as the control that has always started this flow. §7: an
     // action keeps its name across screens.
     forward: "Answer the seven questions",
